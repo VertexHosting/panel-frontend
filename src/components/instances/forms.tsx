@@ -1,0 +1,186 @@
+"use client";
+import { useState, type ReactNode } from "react";
+import { LoaderCircle, type LucideIcon } from "lucide-react";
+import type { Requirements } from "./blueprint";
+import { Dialog, ErrorNotice } from "../common";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Switch } from "../ui/switch";
+
+export function Form({
+    title,
+    icon,
+    description,
+    action,
+    children,
+    onClose,
+    submit,
+    wide = false,
+    disabled = false,
+    confirmation,
+}: {
+    title: string;
+    icon?: LucideIcon;
+    description?: string;
+    action: string;
+    children: ReactNode;
+    onClose: () => void;
+    submit: (data: FormData) => Promise<void>;
+    wide?: boolean;
+    disabled?: boolean;
+    confirmation?: string;
+}) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const [typed, setTyped] = useState("");
+    return (
+        <Dialog
+            title={title}
+            icon={icon}
+            description={description}
+            onClose={() => {
+                if (!busy) onClose();
+            }}
+        >
+            <form
+                className={"guest-form" + (wide ? " guest-wide" : "")}
+                onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (busy) return;
+                    const data = new FormData(e.currentTarget);
+                    setBusy(true);
+                    setError("");
+                    try {
+                        await submit(data);
+                        onClose();
+                    } catch (err) {
+                        setError((err as Error).message);
+                    } finally {
+                        setBusy(false);
+                    }
+                }}
+            >
+                <fieldset disabled={busy}>
+                    {children}
+                    {confirmation && (
+                        <Label>
+                            Type “{confirmation}” to confirm
+                            <Input
+                                autoComplete="off"
+                                value={typed}
+                                onChange={(e) => setTyped(e.target.value)}
+                            />
+                        </Label>
+                    )}
+                </fieldset>
+                {error && <ErrorNotice message={error} />}
+                <div className="dialog-actions">
+                    <Button
+                        type="button"
+                        className="secondary"
+                        disabled={busy}
+                        onClick={onClose}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        type="submit"
+                        disabled={
+                            disabled ||
+                            busy ||
+                            (!!confirmation && typed !== confirmation)
+                        }
+                    >
+                        {busy && <LoaderCircle className="spin" />}
+                        {action}
+                    </Button>
+                </div>
+            </form>
+        </Dialog>
+    );
+}
+export function Text({
+    name,
+    label,
+    value,
+    placeholder,
+    required = false,
+    multi = false,
+}: {
+    name: string;
+    label: string;
+    value?: string;
+    placeholder?: string;
+    required?: boolean;
+    multi?: boolean;
+}) {
+    const Component = multi ? Textarea : Input;
+    return (
+        <Label>
+            {label}
+            <Component
+                autoComplete="off"
+                spellCheck={false}
+                name={name}
+                defaultValue={value}
+                required={required}
+                placeholder={placeholder}
+            />
+        </Label>
+    );
+}
+export function Toggle({
+    name,
+    label,
+    initial = false,
+}: {
+    name: string;
+    label: string;
+    initial?: boolean;
+}) {
+    return (
+        <Label className="guest-toggle">
+            {label}
+            <Switch name={name} defaultChecked={initial} />
+        </Label>
+    );
+}
+export function Limits({
+    create = false,
+    requirements,
+}: {
+    create?: boolean;
+    requirements?: Requirements | null;
+}) {
+    return (
+        <div className="guest-grid">
+            {[
+                ["cpu", "CPUs", requirements?.vcpus ?? 2],
+                ["memory_mib", "RAM · MiB", requirements?.memory_mib ?? 2048],
+                ["disk_mib", "Disk · MiB", requirements?.storage_mib ?? 10240],
+            ].map(([key, title, value]) => (
+                <Label key={key}>
+                    {title}
+                    <Input
+                        name={String(key)}
+                        type="number"
+                        min={1}
+                        required={create}
+                        defaultValue={create ? value : undefined}
+                        placeholder="Keep"
+                    />
+                </Label>
+            ))}
+        </div>
+    );
+}
+export function JsonDetails({ title, data }: { title: string; data: unknown }) {
+    return (
+        <details className="guest-json">
+            <summary>{title}</summary>
+            <pre>{JSON.stringify(data, null, 4)}</pre>
+        </details>
+    );
+}

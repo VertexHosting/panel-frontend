@@ -1,0 +1,225 @@
+.bp-guide {
+    background: #8999ff09;
+    border: 1px solid #8999ff2b;
+    border-radius: 14px;
+    margin-bottom: 22px;
+    font-size: 14px;
+}
+.bp-guide summary,
+.bp-pages,
+.bp-row,
+.bp-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.bp-guide summary {
+    cursor: pointer;
+    padding: 18px 20px;
+    list-style: none;
+    border-radius: inherit;
+}
+.bp-guide summary::-webkit-details-marker {
+    display: none;
+}
+.bp-guide summary span {
+    flex: 1;
+}
+.bp-guide summary svg {
+    color: var(--accent);
+    flex-shrink: 0;
+}
+.bp-guide summary svg:last-child {
+    transition: transform 0.18s var(--ease);
+}
+.bp-guide[open] summary svg:last-child {
+    transform: rotate(180deg);
+}
+.bp-guide > div {
+    padding: 0 24px 20px 51px;
+    display: grid;
+    gap: 10px;
+    max-width: 880px;
+    font-size: 13px;
+    color: var(--muted);
+    animation: menu-in 0.18s var(--ease);
+}
+.bp-guide > div strong {
+    color: var(--ink);
+}
+.bp-library,
+.bp-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+}
+.bp-search {
+    position: relative;
+}
+.bp-search svg {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 14px;
+    color: var(--muted);
+    pointer-events: none;
+}
+.bp-search input {
+    margin: 0;
+    padding-left: 42px;
+}
+.bp-list,
+.bp-empty {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+}
+.bp-empty {
+    padding: 32px 18px;
+    text-align: center;
+    font-size: 15px;
+}
+.bp-empty p {
+    margin-top: 4px;
+}
+.bp-row {
+    gap: 0;
+}
+.bp-row + .bp-row {
+    border-top: 1px solid var(--line);
+}
+.bp-row:hover {
+    background: var(--hover);
+}
+.bp-row .bp-select {
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    padding: 17px 20px;
+    text-align: left;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 14px;
+    gap: 16px;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    cursor: pointer;
+}
+.bp-select:focus-visible {
+    outline-offset: -3px;
+}
+.bp-select svg {
+    color: var(--accent);
+}
+.bp-select svg:last-child {
+    color: var(--subtle);
+}
+.bp-identity,
+.bp-details {
+    overflow-wrap: anywhere;
+}
+.bp-identity strong span {
+    color: var(--accent);
+    margin-left: 5px;
+    font-size: 13px;
+    font-weight: 500;
+}
+.bp-library small,
+.bp-guide small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+    font-weight: 400;
+    margin-top: 3px;
+}
+.bp-meta {
+    text-align: right;
+}
+.bp-actions {
+    gap: 2px;
+    margin-right: 12px;
+}
+.bp-pages {
+    justify-content: space-between;
+}
+.bp-details {
+    font-size: 14px;
+}
+.bp-details dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px 18px;
+    font-size: 13px;
+}
+.bp-details dt {
+    color: var(--muted);
+}
+.bp-details code,
+.bp-meta code {
+    font-size: 12px;
+}
+.bp-details dd {
+    min-width: 0;
+}
+.guest-form .bp-upload {
+    flex-direction: column;
+    text-align: center;
+    padding: 28px 16px;
+}
+.bp-upload strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.bp-library[data-compact="true"] {
+    gap: 10px;
+}
+.bp-library[data-compact="true"] .bp-select {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 12px;
+}
+.bp-library[data-compact="true"] .bp-select svg:first-child {
+    display: none;
+}
+.bp-library[data-compact="true"] .bp-meta {
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    text-align: left;
+}
+.bp-library[data-compact="true"] small {
+    font-size: 12px;
+}
+@media (max-width: 720px) {
+    .bp-guide summary {
+        padding: 14px;
+    }
+    .bp-guide > div {
+        padding: 0 14px 14px;
+    }
+    .bp-row .bp-select {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+        padding: 14px;
+    }
+    .bp-library .bp-row .bp-select svg {
+        display: none;
+    }
+    .bp-meta {
+        text-align: left;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 10px;
+    }
+    .bp-actions {
+        margin-right: 6px;
+        flex-direction: column;
+    }
+}

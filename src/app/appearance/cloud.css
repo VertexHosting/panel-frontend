@@ -1,0 +1,292 @@
+html[data-appearance="cloud"] {
+    --canvas: #14161c;
+    --deep: #101116;
+    --surface: #2a2d37a6;
+    --raised: #343741;
+    --hover: #f0f3ff12;
+    --line: #f1f5ff16;
+    --line-strong: #e9edff30;
+    --ink: #f5f6fa;
+    --muted: #b4bac8;
+    --subtle: #9ca3b4;
+    --accent: #acbfff;
+    --focus: #afc8ff;
+    --toolbar-height: 78px;
+    --panel-radius: 21px;
+    --dialog-radius: 26px;
+    --control-radius: 12px;
+    --dialog-fill: #21242cd4;
+    --field-fill: #0c0e1552;
+    --title-size: clamp(30px, 2.9vw, 39px);
+    --enter-y: 6px;
+    --enter-scale: 0.996;
+    --enter-time: 0.28s;
+    --spring: cubic-bezier(0.22, 1.08, 0.34, 1);
+    --glass-line: #ffffff21;
+    --glass-blur: saturate(170%) blur(18px);
+    --card-blur: saturate(122%) blur(22px);
+    --glass:
+        linear-gradient(153deg, #ffffff18, #ffffff05 46%, #e0ebff10), #31343e59;
+    --glass-shadow:
+        inset 0 1px 1px #ffffff28, inset 0 -1px 1px #dce5ff14,
+        0 3px 12px #07091426;
+    --selection: linear-gradient(160deg, #ffffff30, #ffffff1a 55%, #f2f6ff26);
+    --selection-shadow:
+        inset 0 1px 1px #ffffff38, inset 0 -1px 1px #ffffff16, 0 1px 4px #0001;
+    --card-shadow: inset 0 1px #ffffff07, 0 3px 10px #0000000d;
+    --accent-fill: linear-gradient(175deg, #415bd2, #3248b9);
+}
+
+[data-appearance="cloud"] {
+    & .panel-frame {
+        position: relative;
+        isolation: isolate;
+    }
+    & .panel-frame .page-header h1 {
+        font-weight: 630;
+        letter-spacing: -0.035em;
+    }
+    &
+        .panel-frame
+        :is(
+            .guest-card,
+            .surface-panel,
+            .identity-card,
+            .account-group > form,
+            .settings-group,
+            .node-checks,
+            .node-guest,
+            .node-facts,
+            .node-metrics > div,
+            .telemetry-table,
+            .file-browser,
+            .files-empty,
+            .bp-list,
+            .bp-guide,
+            .session-row,
+            .resource-list,
+            .system-role-card,
+            .empty-state,
+            .guest-json
+        ),
+    & .panel-frame[data-section="Help"] article {
+        background: var(--surface);
+        border-color: var(--line);
+        box-shadow: var(--card-shadow);
+        -webkit-backdrop-filter: var(--card-blur);
+        backdrop-filter: var(--card-blur);
+    }
+    &
+        .panel-frame
+        :is(.guest-card, .surface-panel)
+        :is(
+            .guest-card,
+            .surface-panel,
+            .node-facts,
+            .guest-json,
+            .empty-state,
+            .telemetry-table
+        ) {
+        background-color: #10111638;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    & .admin-home .overview-links {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 15px;
+    }
+    & :is(.instance-list, .spaces .guest-list):not(:empty),
+    & .panel-frame .resource-list:has(> a.resource-row) {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 274px), 1fr));
+        padding: 0;
+        border: 0;
+        gap: 15px;
+        background: none;
+        box-shadow: none;
+        overflow: visible;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    &
+        .panel-frame
+        :is(
+            .admin-home .overview-links > a,
+            .guest-list .guest-item,
+            a.resource-row
+        ) {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 20px;
+        min-width: 0;
+        min-height: 144px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--panel-radius);
+        box-shadow: var(--card-shadow);
+        -webkit-backdrop-filter: var(--card-blur);
+        backdrop-filter: var(--card-blur);
+        transition:
+            border-color 0.2s,
+            background-color 0.2s;
+    }
+    &
+        .panel-frame
+        :is(.overview-links > a, .guest-list .guest-item, a.resource-row)
+        > svg:last-child {
+        position: absolute;
+        inset: 20px 20px auto auto;
+        width: 17px;
+        height: 17px;
+        color: var(--subtle);
+    }
+    &
+        .panel-frame
+        :is(.overview-links > a, .guest-list .guest-item)
+        > span:nth-child(2) {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+    & .panel-frame .admin-home .overview-links > a {
+        justify-content: flex-start;
+        gap: 0;
+    }
+    & .panel-frame .admin-home .overview-links > a > span:nth-child(2) {
+        margin-top: 18px;
+    }
+    & .instance-list .guest-item > small {
+        max-width: 100%;
+        margin-top: -11px;
+    }
+    & .panel-frame a.resource-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 14px;
+        align-content: start;
+    }
+    & a.resource-row > :is(.resource-icon, .resource-title) {
+        grid-column: 1/-1;
+    }
+    & a.resource-row .node-statuses {
+        flex-wrap: wrap;
+        justify-content: start;
+    }
+    & .panel-frame :is(.overview-links, .guest-list, a.resource-row) strong {
+        font-size: 17px;
+        font-weight: 580;
+        letter-spacing: -0.018em;
+    }
+    & .panel-frame :is(.overview-links, .guest-list, a.resource-row) small {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 3px;
+        line-height: 1.4;
+    }
+    & .panel-frame :is(.overview-icon, .guest-icon, .resource-icon) {
+        width: 38px;
+        height: 38px;
+        border: 0;
+        border-radius: 11px;
+        color: color-mix(in srgb, var(--icon-from) 55%, #e0e5f3);
+        background: color-mix(in srgb, var(--icon-from) 10%, #ffffff04);
+        box-shadow: none;
+    }
+    & .panel-frame .resource-icon[style] {
+        background: var(--hover);
+    }
+    & .panel-frame :is(.overview-icon, .guest-icon, .resource-icon) svg {
+        width: 20px;
+        height: 20px;
+        stroke-width: 1.8;
+    }
+    & .panel-frame .system-role-list {
+        grid-template-columns: repeat(auto-fit, minmax(min(305px, 100%), 1fr));
+        gap: 16px;
+    }
+    & .panel-frame .system-role-card:hover {
+        background-color: var(--raised);
+    }
+    & .panel-frame .admin-preset[data-active="true"] {
+        border-color: #a4bbff59;
+    }
+    & .panel-frame .admin-status {
+        background-color: #143f355c;
+        color: #91e4b7;
+    }
+    & .panel-frame .admin-status[data-state="disabled"] {
+        background-color: #10111638;
+        color: var(--muted);
+    }
+    & .panel-frame .admin-status[data-state="pending"] {
+        background-color: #4c331944;
+        color: #ffda8a;
+    }
+}
+@media (hover: hover) {
+    [data-appearance="cloud"]
+        .panel-frame
+        :is(
+            .admin-home .overview-links > a,
+            .guest-list .guest-item,
+            a.resource-row
+        ):hover {
+        transform: none;
+        background-color: color-mix(in srgb, var(--surface) 94%, white);
+        border-color: var(--line-strong);
+    }
+    [data-appearance="cloud"]
+        .panel-frame
+        a:hover
+        :is(.overview-icon, .guest-icon) {
+        transform: none;
+    }
+}
+@media (max-width: 980px) {
+    [data-appearance="cloud"] .admin-home .overview-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 720px) {
+    html[data-appearance="cloud"] {
+        --panel-radius: 18px;
+        --title-size: 28px;
+    }
+    [data-appearance="cloud"] {
+        & .admin-home .overview-links {
+            gap: 12px;
+        }
+        & .panel-frame .admin-home .overview-links > a {
+            min-height: 126px;
+            padding: 16px;
+        }
+        & .panel-frame .admin-home .overview-links > a > span:nth-child(2) {
+            margin-top: 14px;
+        }
+        & .panel-frame .admin-home .overview-links strong {
+            font-size: 16px;
+        }
+        & .panel-frame .admin-home .overview-links small {
+            font-size: 12px;
+        }
+        & .panel-frame .admin-home .overview-icon {
+            width: 34px;
+            height: 34px;
+        }
+        & .panel-frame .admin-home .overview-links > a > svg:last-child {
+            display: none;
+        }
+        & .panel-frame .guest .guest-list .guest-item {
+            min-height: auto;
+            gap: 16px;
+            padding: 18px;
+        }
+        & .instance-list .guest-item > small {
+            margin-top: -12px;
+        }
+    }
+}

@@ -1,0 +1,358 @@
+.node-monitor .allocations .network-heading {
+    margin-bottom: 20px;
+}
+.node-monitor .allocations h3 {
+    margin-bottom: 4px;
+}
+.allocations .node-filter,
+.allocation-pagination {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.allocations .node-filter {
+    justify-content: flex-start;
+}
+.allocations .node-filter :is(input, select) {
+    margin-top: 0;
+    min-height: 40px;
+    padding-block: 8px;
+}
+.allocations .node-filter input {
+    flex: 1 1 240px;
+    min-width: 0;
+    max-width: 390px;
+}
+.allocations .node-filter [data-slot="native-select-wrapper"] {
+    width: auto;
+}
+.allocation-pagination {
+    justify-content: space-between;
+    margin: 16px 0;
+}
+.allocations .allocation-table table {
+    table-layout: fixed;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.allocation-table thead th:first-child {
+    width: 36%;
+}
+.allocation-table thead th:nth-child(3) {
+    width: 17%;
+}
+.allocation-table tbody tr:is(:hover, :focus-within) {
+    background: #ffffff03;
+}
+.allocation-table thead .allocation-actions {
+    width: 108px;
+}
+.allocation-table .allocation-actions {
+    text-align: right;
+}
+.allocation-actions .secondary {
+    padding: 0 13px;
+    min-height: 34px;
+    font-size: 13px;
+}
+.allocation-actions .icon-button[data-state="open"] {
+    color: var(--ink);
+    background: var(--hover);
+}
+.allocation-table a {
+    color: var(--accent);
+}
+.allocation-table a:hover {
+    text-decoration: underline;
+}
+.allocation-table > p {
+    padding: 20px;
+}
+.allocation-table .network-link {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+}
+.allocation-endpoint {
+    display: flex;
+    align-items: center;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+}
+.allocation-endpoint > span {
+    color: var(--muted);
+    background: var(--hover);
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+.allocation-address strong,
+.allocation-address small,
+.allocation-instance a + small {
+    display: block;
+    font-weight: 450;
+    line-height: 1.5;
+}
+.allocation-address strong {
+    font-weight: 600;
+}
+.allocation-instance a + small {
+    margin-top: 4px;
+}
+.allocation-label {
+    display: none;
+}
+.allocation-unassigned {
+    color: var(--subtle);
+}
+.allocation-state {
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.allocation-state::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    background: currentColor;
+    border-radius: 50%;
+}
+.allocation-state[data-status="Free"] {
+    color: #50d88a;
+}
+.allocation-state[data-status="Assigned"] {
+    color: var(--ink);
+}
+.allocation-state[data-status="Assigned"]::before {
+    background: var(--accent);
+}
+button.allocation-copy {
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    gap: 8px;
+    padding: 5px 7px;
+    margin-inline: -7px;
+    height: auto;
+    font-size: 13px;
+}
+button.allocation-copy code {
+    user-select: text;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+button.allocation-copy svg {
+    color: var(--muted);
+    flex-shrink: 0;
+}
+@container (max-width: 760px) {
+    .allocation-table :is(table, tbody) {
+        display: block;
+    }
+    .allocation-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .allocation-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px 16px;
+        padding: 16px;
+    }
+    .allocation-table tbody tr:first-child {
+        border-top: 0;
+    }
+    .allocation-table tbody :is(th, td) {
+        min-width: 0;
+        width: auto;
+        padding: 0;
+    }
+    .allocation-table .allocation-address {
+        grid-column: 1 / -1;
+    }
+    .allocation-table
+        tr:has(.allocation-actions:not(:empty))
+        .allocation-address {
+        grid-column: 1;
+    }
+    .allocation-actions {
+        grid-area: 1 / 2;
+    }
+    .allocation-actions:empty,
+    .allocation-instance:has(.allocation-unassigned) {
+        display: none;
+    }
+    .allocation-label {
+        display: inline;
+        margin-right: 10px;
+    }
+    .allocation-status {
+        justify-self: end;
+    }
+    .allocation-instance {
+        grid-column: 1 / -1;
+    }
+    .allocation-instance a + small {
+        display: inline-block;
+        margin: 0 0 0 10px;
+    }
+}
+@container (max-width: 420px) {
+    .allocations .node-filter input,
+    .allocations .node-filter [data-slot="native-select-wrapper"] {
+        flex-basis: 100%;
+        max-width: none;
+    }
+    .allocations .network-actions {
+        width: 100%;
+    }
+    .allocations .network-actions button {
+        flex: 1 0 auto;
+    }
+}
+.allocation-preview,
+.allocation-suggestions {
+    border: 1px solid var(--line);
+    padding: 15px;
+    border-radius: 14px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+}
+.allocation-suggestion {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+.allocation-suggestion [data-slot="native-select-wrapper"] {
+    min-width: 0;
+    width: 100%;
+}
+.node-toolbar [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+@container (max-width: 410px) {
+    .node-toolbar [role="tablist"] {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.guest-allocations {
+    container-type: inline-size;
+}
+.guest-allocation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.2fr) auto;
+    align-items: start;
+    gap: 14px 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line-strong);
+    overflow-wrap: anywhere;
+}
+.guest-allocation > div {
+    min-width: 0;
+}
+.guest-allocation .allocation-identity small {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+}
+.guest-allocation [data-applied]::before {
+    content: "";
+    background: var(--subtle);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+.guest-allocation [data-applied="true"]::before {
+    background: #50d88a;
+}
+.guest-allocation > div > code {
+    padding-block: 6px;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.guest-allocation > button.icon-button {
+    grid-column: -2;
+    grid-row: 1;
+}
+.guest-allocation details {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 12px;
+}
+.guest-allocation summary:hover {
+    color: var(--ink);
+}
+.guest-allocation dl {
+    display: flex;
+    gap: 12px 32px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    background: var(--deep);
+    padding: 14px;
+    border-radius: 10px;
+}
+.guest-allocation dd {
+    color: var(--ink);
+    margin: 4px 0 0;
+}
+:is(.guest, .allocation-table) .allocation-copy {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    min-height: 30px;
+    padding: 5px 7px;
+    white-space: normal;
+    justify-content: flex-start;
+}
+:is(.guest, .allocation-table) .allocation-copy:hover {
+    background: var(--hover);
+}
+:is(.guest, .allocation-table) .allocation-copy code {
+    font-size: 13px;
+    line-height: 1.5;
+}
+@container (max-width: 660px) {
+    .guest-allocation {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        gap: 12px;
+    }
+    .guest-allocation .allocation-identity {
+        grid-column: 1 / 3;
+    }
+    .guest-allocation > div:nth-child(3) {
+        grid-column: 2 / -1;
+    }
+}
+@container (max-width: 400px) {
+    .guest-allocation {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .guest-allocation .allocation-identity {
+        grid-column: 1;
+    }
+    .guest-allocation > div:nth-child(n + 2) {
+        grid-column: 1 / -1;
+    }
+}

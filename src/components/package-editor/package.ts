@@ -1,0 +1,223 @@
+import { parse, stringify } from "smol-toml";
+import { api, buildPackage } from "@/lib/api";
+
+export type Variable = {
+    name: string;
+    type: "string" | "boolean" | "integer";
+    description?: string;
+    editable?: boolean;
+    default?: string | boolean | bigint;
+    min?: bigint;
+    max?: bigint;
+    choices?: (string | boolean | bigint)[];
+};
+export type Port = { name: string; port?: bigint; protocol: string };
+export type Manifest = {
+    blueprint: {
+        format: bigint;
+        identifier: string;
+        version: string;
+        name: string;
+        description?: string;
+        author?: string;
+        icon?: string;
+        readme?: string;
+    };
+    environment?: {
+        image: string;
+        architecture?: string;
+        instance_type?: string;
+    };
+    requirements?: {
+        vcpus?: bigint;
+        storage_mib?: bigint;
+        memory_mib?: bigint;
+    };
+    application?: {
+        name: string;
+        executable: string;
+        arguments?: string[];
+        working_directory: string;
+        user?: string;
+        group?: string;
+        stop_command?: string;
+        start_automatically?: boolean;
+        environment?: Record<string, string>;
+    };
+    installation?: {
+        script: string;
+        shell?: string;
+        timeout?: bigint;
+        assets?: string[];
+        environment?: Record<string, string>;
+    };
+    network?: { ports?: Port[] };
+    variables?: Record<string, Variable>;
+};
+
+export type Entry = { path: string; data: Blob };
+export type Draft = { filename: string; manifest: string; files: Entry[] };
+export type Opened = {
+    filename: string;
+    sha256: string | null;
+    manifest: string;
+    files: Record<string, string>;
+};
+export const appDefaults = {
+    name: "app",
+    executable: "",
+    working_directory: "/srv/app",
+};
+export const starter: Draft = {
+    filename: "application.vbp",
+    manifest: stringify({
+        blueprint: { format: 1n, name: "", identifier: "", version: "1.0.0" },
+        application: appDefaults,
+    }),
+    files: [],
+};
+export const manifestPath = "Blueprint.toml";
+
+export function unpack(doc: Opened): Draft {
+    return {
+        filename: doc.filename,
+        manifest: doc.manifest,
+        files: Object.entries(doc.files).map(([path, value]) => {
+            const decoded = atob(value);
+            const bytes = new Uint8Array(decoded.length);
+            for (let i = 0; i < decoded.length; i++)
+                bytes[i] = decoded.charCodeAt(i);
+            return { path, data: new Blob([bytes]) };
+        }),
+    };
+}
+
+export async function openPackage(file: File) {
+    if (
+        !/\.vbp$/i.test(file.name) ||
+        !file.size ||
+        file.size > 32 * 1024 * 1024
+    )
+        throw new Error("Choose a non-empty .vbp file up to 32 MiB.");
+    const body = new FormData();
+    body.set("blueprint", file);
+    return unpack(await api<Opened>("/blueprints/editor/open", "POST", body));
+}
+
+export function readManifest(source: string): Manifest {
+    if (new Blob([source]).size > 65536)
+        throw new Error("Blueprint.toml exceeds 64 KiB.");
+    const data = parse(source, {
+        integersAsBigInt: true,
+        maxDepth: 32,
+    }) as unknown as Manifest;
+    const table = (value: unknown) =>
+        !!value && typeof value === "object" && !Array.isArray(value);
+    if (!table(data.blueprint))
+        throw new Error("Add a [blueprint] table to the manifest.");
+    const tables = [
+        data.application,
+        data.installation,
+        data.network,
+        data.environment,
+        data.requirements,
+        data.variables,
+        data.application?.environment,
+        data.installation?.environment,
+    ];
+    const arrays = [
+        data.application?.arguments,
+        data.installation?.assets,
+        data.network?.ports,
+    ];
+    if (
+        tables.some((item) => item !== undefined && !table(item)) ||
+        arrays.some((item) => item !== undefined && !Array.isArray(item)) ||
+        [
+            data.blueprint.icon,
+            data.blueprint.readme,
+            data.installation?.script,
+        ].some((path) => path !== undefined && typeof path !== "string") ||
+        data.network?.ports?.some((port) => !table(port)) ||
+        data.installation?.assets?.some((value) => typeof value !== "string") ||
+        data.application?.arguments?.some(
+            (value) => typeof value !== "string",
+        ) ||
+        Object.values(data.variables ?? {}).some(
+            (item) =>
+                !table(item) ||
+                (item.choices !== undefined && !Array.isArray(item.choices)),
+        )
+    ) {
+        throw new Error(
+            "Check the tables and arrays in Blueprint.toml before using the form.",
+        );
+    }
+    return data;
+}
+
+export function writeManifest(data: Manifest) {
+    return stringify(data, { numbersAsFloat: true });
+}
+
+export function checkFiles(files: Entry[]) {
+    const seen = new Set([manifestPath.toLowerCase()]);
+    let total = 0;
+    for (const { path, data } of files) {
+        const parts = path.split("/");
+        if (
+            path.length > 240 ||
+            parts.length > 16 ||
+            parts.some(
+                (p) =>
+                    !/^[a-zA-Z0-9_ -][a-zA-Z0-9_ .-]{0,99}$/.test(p) ||
+                    /[. ]$/.test(p),
+            )
+        )
+            throw new Error(
+                "Use relative file paths with letters, numbers, spaces, dots, hyphens and underscores.",
+            );
+        if (seen.has(path.toLowerCase()))
+            throw new Error("A file already exists at " + path);
+        seen.add(path.toLowerCase());
+        if (data.size > 8 * 1024 * 1024)
+            throw new Error(path + " exceeds 8 MiB.");
+        total += data.size;
+    }
+    if (files.length >= 256 || total > 24 * 1024 * 1024)
+        throw new Error(
+            "A package can contain up to 256 entries and 24 MiB including the manifest.",
+        );
+    return total;
+}
+
+export async function build(draft: Draft) {
+    const filename = draft.filename.trim();
+    if (
+        !/^.+\.vbp$/i.test(filename) ||
+        /[\\/]/.test(filename) ||
+        new Blob([filename]).size > 255
+    )
+        throw new Error(
+            "Enter a filename ending in .vbp without a folder path.",
+        );
+    const manifest = new Blob([draft.manifest]);
+    if (manifest.size > 65536)
+        throw new Error("Blueprint.toml exceeds 64 KiB.");
+    if (checkFiles(draft.files) + manifest.size > 24 * 1024 * 1024)
+        throw new Error("The uncompressed package exceeds 24 MiB.");
+    const form = new FormData();
+    form.set(manifestPath, manifest, "manifest");
+    for (const file of draft.files) form.set(file.path, file.data, "file");
+    const archive = await buildPackage(form);
+    return new File([archive], filename, { type: "application/octet-stream" });
+}
+
+export function download(data: Blob, filename: string) {
+    const url = URL.createObjectURL(data);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}

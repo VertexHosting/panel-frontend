@@ -1,0 +1,233 @@
+import {
+    Crown,
+    Ellipsis,
+    MailX,
+    ShieldCheck,
+    SlidersHorizontal,
+    UserMinus,
+} from "lucide-react";
+import { displayName } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { date } from "@/lib/data";
+import {
+    describe,
+    has,
+    includes,
+    permissions,
+    type Details,
+    type Member,
+} from "@/lib/workspaces";
+import { Button } from "../ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
+import styles from "./members.module.css";
+
+export type MemberAction = {
+    kind: "edit" | "remove" | "cancel" | "overrides";
+    member: Member;
+};
+
+const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+function Identity({
+    name,
+    username,
+    self,
+}: {
+    name?: string;
+    username: string;
+    self: boolean;
+}) {
+    const label = displayName(name, username);
+    const initials = (name?.trim() || username)
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => Array.from(word)[0])
+        .join("")
+        .toUpperCase();
+    return (
+        <div className={styles.identity}>
+            <span className={styles.initials} aria-hidden="true">
+                {initials}
+            </span>
+            <div>
+                <strong>{label}</strong>
+                {self && <span className={styles.self}>You</span>}
+                {label !== "@" + username && <small>@{username}</small>}
+            </div>
+        </div>
+    );
+}
+
+export function Members({
+    data,
+    show,
+}: {
+    data: Details;
+    show: (action: MemberAction) => void;
+}) {
+    const { user } = useAuth();
+    const { workspace, members, grantable, overrides } = data;
+    const active = members.filter((member) => member.accepted_at);
+    const pending = members.filter((member) => !member.accepted_at);
+    const can = (bit: number) => has(workspace.permissions, bit);
+
+    function memberRow(member: Member) {
+        const self = member.user_id === user.id;
+        const custom = overrides.filter(
+            (entry) => entry.user_id === member.user_id,
+        );
+        const manageable =
+            !self &&
+            includes(grantable, member.permissions) &&
+            custom.every((entry) => includes(grantable, entry.allowed));
+        const count = permissions.filter(([bit]) =>
+            has(member.permissions, bit),
+        ).length;
+        const actions = member.accepted_at
+            ? ([
+                  {
+                      kind: "edit",
+                      label: "Edit permissions",
+                      icon: ShieldCheck,
+                      bit: 163,
+                  },
+                  {
+                      kind: "overrides",
+                      label: "Instance overrides",
+                      icon: SlidersHorizontal,
+                      bit: 165,
+                  },
+                  {
+                      kind: "remove",
+                      label: "Remove member",
+                      icon: UserMinus,
+                      bit: 164,
+                  },
+              ] as const)
+            : ([
+                  {
+                      kind: "cancel",
+                      label: "Revoke invitation",
+                      icon: MailX,
+                      bit: 162,
+                  },
+              ] as const);
+        const available = manageable
+            ? actions.filter(({ bit }) => can(bit))
+            : [];
+        const timestamp = member.accepted_at ?? member.expires_at;
+        return (
+            <li className={styles.person} key={member.id}>
+                <Identity
+                    name={member.name}
+                    username={member.username}
+                    self={self}
+                />
+                <details className={styles.access}>
+                    <summary>
+                        {count} {count === 1 ? "permission" : "permissions"}
+                        {custom.length > 0 &&
+                            " · " +
+                                custom.length +
+                                (custom.length === 1
+                                    ? " override"
+                                    : " overrides")}
+                    </summary>
+                    <p>{describe(member.permissions)}</p>
+                </details>
+                <small className={styles.date}>
+                    {member.accepted_at ? "Joined " : "Expires "}
+                    <time dateTime={timestamp} title={date(timestamp)}>
+                        {shortDate.format(new Date(timestamp))}
+                    </time>
+                </small>
+                {available.length > 0 && (
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                className="icon-button"
+                                aria-label={
+                                    "Actions for " +
+                                    displayName(member.name, member.username)
+                                }
+                            >
+                                <Ellipsis />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            className="menu-content"
+                            align="end"
+                            sideOffset={5}
+                        >
+                            {available.map(({ kind, label, icon: Icon }) => (
+                                <DropdownMenuItem
+                                    key={kind}
+                                    className={
+                                        kind === "remove" || kind === "cancel"
+                                            ? "menu-item destructive"
+                                            : "menu-item"
+                                    }
+                                    onSelect={() => show({ kind, member })}
+                                >
+                                    <Icon /> {label}
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+            </li>
+        );
+    }
+
+    return (
+        <div className={styles.people}>
+            <section>
+                <h2>
+                    Members <span>{active.length + 1}</span>
+                </h2>
+                <ul>
+                    <li className={styles.person}>
+                        <Identity
+                            name={
+                                workspace.owner_name ||
+                                (workspace.is_owner ? user.name : undefined)
+                            }
+                            username={workspace.owner}
+                            self={workspace.is_owner}
+                        />
+                        <span className={styles.owner}>
+                            <Crown size={15} /> Owner · Full access
+                        </span>
+                        {workspace.created_at && (
+                            <small className={styles.date}>
+                                Created{" "}
+                                <time
+                                    dateTime={workspace.created_at}
+                                    title={date(workspace.created_at)}
+                                >
+                                    {shortDate.format(
+                                        new Date(workspace.created_at),
+                                    )}
+                                </time>
+                            </small>
+                        )}
+                    </li>
+                    {active.map(memberRow)}
+                </ul>
+            </section>
+            {pending.length > 0 && (
+                <section>
+                    <h2>
+                        Pending invitations <span>{pending.length}</span>
+                    </h2>
+                    <ul>{pending.map(memberRow)}</ul>
+                </section>
+            )}
+        </div>
+    );
+}

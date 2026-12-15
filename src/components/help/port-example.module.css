@@ -1,0 +1,65 @@
+.example {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    border-radius: 16px;
+    container-type: inline-size;
+}
+.inputs,
+.flow {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+}
+.inputs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.inputs label {
+    display: block;
+    margin: 0;
+    line-height: 1.5;
+}
+.inputs :is(input, select) {
+    padding-block: 8px;
+    min-height: 40px;
+}
+.flow {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    border-top: 1px solid var(--line-strong);
+    font-size: 13px;
+    color: var(--muted);
+}
+.flow span {
+    grid-column: 1 / -1;
+}
+.flow div:last-child {
+    text-align: right;
+}
+.example .flow strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--accent);
+    font:
+        14px/1.6 ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        monospace;
+}
+@container (max-width: 485px) {
+    .inputs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .inputs label:first-child {
+        grid-column: 1 / -1;
+    }
+    .flow {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+    .flow svg {
+        transform: rotate(90deg);
+    }
+    .flow div:last-child {
+        text-align: left;
+    }
+}

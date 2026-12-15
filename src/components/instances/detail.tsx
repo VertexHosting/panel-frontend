@@ -1,0 +1,665 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence } from "motion/react";
+import { Tabs } from "radix-ui";
+import {
+    ArrowLeftRight,
+    Ellipsis,
+    FolderInput,
+    LayoutDashboard,
+    Blocks,
+    FolderClosed,
+    Network,
+    Terminal,
+    PackageOpen,
+    type LucideIcon,
+} from "lucide-react";
+import { PowerButtons } from "./power-buttons";
+import { usePower } from "./power";
+import { Assignment, MoveInstance } from "./assignment";
+import { ADMIN_ACCESS, allowed, useAuth } from "@/lib/auth";
+import { api } from "@/lib/api";
+import { describe } from "@/lib/workspaces";
+import { useTelemetry, duration, type Guests } from "@/lib/node-telemetry";
+import {
+    type Instance,
+    type GuestContext,
+    assignedTo,
+    field,
+    useAdvanced,
+    useInstanceAccess,
+} from "@/lib/instances";
+import { ErrorNotice, Skeleton, Confirm } from "../common";
+import { ResourceUsage } from "./resources";
+import { Interfaces } from "../node-report";
+import { Button } from "../ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
+import { BlueprintInput, useBlueprint } from "./blueprint";
+import { Form, JsonDetails, Limits } from "./forms";
+import { ConnectionAddresses } from "./allocations";
+import { Networking } from "./network";
+import { Files } from "./files";
+import { Applications, PrimaryConsole } from "./applications";
+import { Console } from "./console";
+import "../node-monitor.css";
+import "./instances.css";
+
+const tabIcons: Record<string, LucideIcon> = {
+    Overview: LayoutDashboard,
+    Applications: Blocks,
+    Files: FolderClosed,
+    Networking: Network,
+    Console: Terminal,
+    Provisioning: PackageOpen,
+};
+
+type Sample = { instance: Guests["instances"][string] };
+type Details = {
+    instance: null | {
+        status: string;
+        type: string;
+        architecture: string;
+        description: string;
+    };
+    incus_name: string;
+    status: string;
+};
+type Installation = {
+    state: string;
+    stage: string;
+    output: string;
+    message?: string;
+    truncated: boolean;
+    blueprint: { identifier: string; version: string };
+};
+
+export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
+    const base =
+        (admin ? "/instances/" : "/me/instances/") + encodeURIComponent(id);
+    const info = useTelemetry<Instance>(base, 15000, true);
+    const can = useInstanceAccess(admin, info.data?.permissions);
+    const [advanced, setAdvanced] = useAdvanced();
+    const [selected, setSelected] = useState("Overview");
+    const [dialog, setDialog] = useState("");
+    const { access } = useAuth();
+    const { pending, run } = usePower(id, base);
+    const busy = !!pending;
+    const router = useRouter();
+    const row = info.data;
+    const active = !!row && !info.error && (admin || !row.maintenance);
+    const status = useTelemetry<{ status: string }>(
+        active ? base + "/status" : null,
+        4000,
+        true,
+    );
+    const stats = useTelemetry<Sample>(
+        active && can(137) ? base + "/stats" : null,
+        4000,
+        true,
+    );
+    const details = useTelemetry<Details>(
+        active && can(120) ? base + "/details" : null,
+        12000,
+        true,
+    );
+    const reading = can(137) ? stats.data?.instance : undefined;
+    const live = can(120) ? details.data?.instance : undefined;
+    const missing =
+        details.data?.instance === null && details.data.status !== "creating";
+    const power = missing ? null : (live?.status ?? reading?.status);
+    const running = power?.toLowerCase() === "running";
+    const creating = status.data?.status === "creating";
+    const refresh = () => {
+        void info.refresh();
+        void status.refresh();
+        void stats.refresh();
+        void details.refresh();
+    };
+    const previousAction = useRef(pending);
+    useEffect(() => {
+        if (previousAction.current && !pending) refresh();
+        previousAction.current = pending;
+    }, [pending, info.refresh, status.refresh, stats.refresh, details.refresh]);
+    if (info.error)
+        return <ErrorNotice message={info.error} retry={info.refresh} />;
+    if (!row) return <Skeleton />;
+    const context = { base, row, can, advanced, refresh };
+    const tabs = [
+        "Overview",
+        ...(can(128) || (advanced && can(126)) ? ["Applications"] : []),
+        ...(can(132) ? ["Files"] : []),
+        ...(can(134) ? ["Networking"] : []),
+        ...(advanced && (can(123) || can(124) || can(125)) ? ["Console"] : []),
+        ...(can(121) || can(122) ? ["Provisioning"] : []),
+    ];
+    const tab = tabs.includes(selected) ? selected : "Overview";
+    const consoleVisible =
+        active && !creating && !missing && can(128) && (can(131) || can(130));
+    const showAddress = active && !creating && !missing && can(134);
+    const back = admin
+        ? "/admin/instances"
+        : row.workspace_id
+          ? "/workspaces/" + row.workspace_id
+          : "/";
+    const label = creating
+        ? "Creating"
+        : missing
+          ? "Missing in Incus"
+          : (power ??
+            (status.data?.status === "failed"
+                ? "Creation failed"
+                : !can(137) && !can(120)
+                  ? "Power state hidden"
+                  : "Awaiting readings"));
+    const canSwitch = admin
+        ? row.admin?.can_view_workspace
+        : allowed(access, ADMIN_ACCESS) && allowed(access, 112);
+    const canMove = !admin && row.can_move;
+    const showAdvanced = [120, 123, 124, 125, 126, 130, 133, 137].some(can);
+    const meta = [
+        live?.type ?? row.kind,
+        live?.architecture,
+        reading?.uptime_seconds != null && running
+            ? duration(reading.uptime_seconds) + " up"
+            : null,
+    ]
+        .filter(Boolean)
+        .join(" · ");
+
+    return (
+        <div className="guest instance-detail">
+            <header className="instance-header">
+                <div className="instance-identity">
+                    <div className="guest-tools">
+                        <h1>{row.name}</h1>
+                        {canSwitch && (
+                            <Link
+                                className="instance-view-link"
+                                href={
+                                    (admin
+                                        ? "/instances/"
+                                        : "/admin/instances/") +
+                                    encodeURIComponent(id)
+                                }
+                            >
+                                <ArrowLeftRight size={14} />
+                                {admin ? "View in workspace" : "View as admin"}
+                            </Link>
+                        )}
+                    </div>
+                    <div className="guest-tools muted">
+                        <span
+                            className="node-state"
+                            data-status={running ? "online" : "stale"}
+                        >
+                            {row.maintenance ? "Maintenance" : label}
+                        </span>
+                        {meta && <span>{meta}</span>}
+                        {!admin && row.workspace_name && (
+                            <Link href={back}>{row.workspace_name}</Link>
+                        )}
+                    </div>
+                </div>
+                <div className="guest-tools instance-actions">
+                    {active && (can(117) || can(118)) && (
+                        <>
+                            <small>Instance</small>
+                            <PowerButtons
+                                target="instance"
+                                state={power ?? undefined}
+                                pending={pending}
+                                disabled={creating || missing}
+                                canStart={can(117)}
+                                canStop={can(118)}
+                                onAction={(action) => {
+                                    if (action === "start")
+                                        void run(action, row.name);
+                                    else setDialog(action);
+                                }}
+                            />
+                        </>
+                    )}
+                    {(canMove || showAdvanced) && (
+                        <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    className="icon-button"
+                                    aria-label="Instance options"
+                                    title="Instance options"
+                                >
+                                    <Ellipsis />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                className="menu-content"
+                                align="end"
+                                sideOffset={6}
+                            >
+                                {canMove && (
+                                    <DropdownMenuItem
+                                        className="menu-item"
+                                        onSelect={() => setDialog("move")}
+                                    >
+                                        <FolderInput /> Move instance
+                                    </DropdownMenuItem>
+                                )}
+                                {showAdvanced && (
+                                    <DropdownMenuCheckboxItem
+                                        className="menu-item advanced-option"
+                                        checked={advanced}
+                                        onCheckedChange={setAdvanced}
+                                        onSelect={(event) =>
+                                            event.preventDefault()
+                                        }
+                                    >
+                                        Advanced features
+                                    </DropdownMenuCheckboxItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
+            </header>
+            {!active ? (
+                <p className="guest-card">
+                    This instance is under maintenance.
+                </p>
+            ) : (
+                <>
+                    {status.error && (
+                        <ErrorNotice
+                            message={status.error}
+                            retry={status.refresh}
+                        />
+                    )}
+                    {status.data?.status === "failed" && (
+                        <ErrorNotice message="Creation failed. Check networking and guest details before retrying." />
+                    )}
+                    {missing && (
+                        <ErrorNotice message="vNode has a record for this instance, but Incus has no matching guest." />
+                    )}
+                    <Tabs.Root
+                        key={row.permissions ?? "admin"}
+                        value={tab}
+                        onValueChange={setSelected}
+                    >
+                        <Tabs.List
+                            className="guest-tabs"
+                            aria-label="Instance sections"
+                        >
+                            {tabs.map((name) => {
+                                const Icon = tabIcons[name];
+                                return (
+                                    <Tabs.Trigger key={name} value={name}>
+                                        <Icon size={16} />
+                                        {name === "Console"
+                                            ? "Shell & logs"
+                                            : name}
+                                    </Tabs.Trigger>
+                                );
+                            })}
+                        </Tabs.List>
+                        <Tabs.Content
+                            value="Overview"
+                            className="guest-stack guest-overview"
+                        >
+                            {can(137) && stats.error && (
+                                <ErrorNotice
+                                    message={stats.error}
+                                    retry={stats.refresh}
+                                />
+                            )}
+                            {details.error && (
+                                <ErrorNotice
+                                    message={details.error}
+                                    retry={details.refresh}
+                                />
+                            )}
+                            <div className="overview-layout">
+                                {consoleVisible && (
+                                    <PrimaryConsole
+                                        base={base}
+                                        canControl={can(130)}
+                                        canStream={can(131)}
+                                        instanceBusy={busy}
+                                        open={() => setSelected("Applications")}
+                                        stopped={
+                                            power?.toLowerCase() ===
+                                                "stopped" ||
+                                            power?.toLowerCase() === "frozen"
+                                        }
+                                    />
+                                )}
+                                {(can(137) || showAddress) && (
+                                    <div className="overview-sidebar">
+                                        {showAddress && (
+                                            <ConnectionAddresses
+                                                base={base}
+                                                open={() =>
+                                                    setSelected("Networking")
+                                                }
+                                            />
+                                        )}
+                                        {can(137) && (
+                                            <ResourceUsage reading={reading} />
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                            {!admin &&
+                                row.workspace_id &&
+                                !row.can_move &&
+                                row.permissions && (
+                                    <section className="guest-card">
+                                        <strong>Your access</strong>
+                                        <p className="muted">
+                                            {describe(row.permissions)}
+                                        </p>
+                                    </section>
+                                )}
+                            {live?.description && <p>{live.description}</p>}
+                            {row.admin && (
+                                <section className="guest-card">
+                                    <div className="guest-bar">
+                                        <div>
+                                            <small>Assigned to</small>
+                                            <strong>{assignedTo(row)}</strong>
+                                        </div>
+                                        {can(115) && (
+                                            <Button
+                                                className="secondary"
+                                                onClick={() =>
+                                                    setDialog("owner")
+                                                }
+                                            >
+                                                Change access
+                                            </Button>
+                                        )}
+                                    </div>
+                                    <div className="guest-bar">
+                                        <div>
+                                            <small>vNode</small>
+                                            {can(80) ? (
+                                                <Link
+                                                    href={
+                                                        "/admin/vnodes/" +
+                                                        row.admin.vnode_id
+                                                    }
+                                                >
+                                                    {row.admin.label}
+                                                </Link>
+                                            ) : (
+                                                row.admin.label
+                                            )}
+                                        </div>
+                                        {can(119) && (
+                                            <Button
+                                                className="secondary"
+                                                onClick={() =>
+                                                    setDialog("resize")
+                                                }
+                                            >
+                                                Edit limits
+                                            </Button>
+                                        )}
+                                    </div>
+                                </section>
+                            )}
+                            {can(137) && reading?.network && (
+                                <details className="guest-json">
+                                    <summary>Traffic by interface</summary>
+                                    <Interfaces network={reading.network} />
+                                </details>
+                            )}
+                            {advanced && details.data && (
+                                <JsonDetails
+                                    title="Incus configuration"
+                                    data={details.data}
+                                />
+                            )}
+                            {can(137) && advanced && reading?.disk_io && (
+                                <JsonDetails
+                                    title="Disk I/O"
+                                    data={reading.disk_io}
+                                />
+                            )}
+                            <div className="guest-tools">
+                                {can(116) && (
+                                    <Button
+                                        className="danger"
+                                        disabled={busy || running || creating}
+                                        onClick={() => setDialog("delete")}
+                                    >
+                                        Delete instance
+                                    </Button>
+                                )}
+                                {can(138) && status.error && (
+                                    <Button
+                                        className="secondary"
+                                        onClick={() => setDialog("forget")}
+                                    >
+                                        Remove stale registration
+                                    </Button>
+                                )}
+                                {can(116) && running && (
+                                    <small>
+                                        Stop the instance before deleting it.
+                                    </small>
+                                )}
+                            </div>
+                        </Tabs.Content>
+                        <Tabs.Content
+                            className="guest-stack"
+                            value="Networking"
+                        >
+                            <Networking {...context} />
+                        </Tabs.Content>
+                        <Tabs.Content
+                            className="guest-stack"
+                            value="Applications"
+                        >
+                            <Applications {...context} />
+                        </Tabs.Content>
+                        <Tabs.Content className="guest-stack" value="Console">
+                            <Console {...context} />
+                        </Tabs.Content>
+                        <Tabs.Content className="guest-stack" value="Files">
+                            <Files {...context} />
+                        </Tabs.Content>
+                        <Tabs.Content
+                            className="guest-stack"
+                            value="Provisioning"
+                        >
+                            <Provisioning {...context} />
+                        </Tabs.Content>
+                    </Tabs.Root>
+                </>
+            )}
+            <AnimatePresence>
+                {dialog === "move" && row.can_move && (
+                    <MoveInstance {...context} onClose={() => setDialog("")} />
+                )}
+                {dialog === "owner" && (
+                    <Assignment {...context} onClose={() => setDialog("")} />
+                )}
+                {dialog === "resize" && (
+                    <Form
+                        title="Edit limits"
+                        action="Apply limits"
+                        onClose={() => setDialog("")}
+                        submit={async (form) => {
+                            const patch = Object.fromEntries(
+                                ["cpu", "memory_mib", "disk_mib"]
+                                    .filter((k) => field(form, k))
+                                    .map((k) => [k, Number(form.get(k))]),
+                            );
+                            if (!Object.keys(patch).length)
+                                throw new Error("Enter at least one limit.");
+                            await api(base + "/resources", "PATCH", patch);
+                            refresh();
+                        }}
+                    >
+                        <Limits />
+                        <small>
+                            Enter absolute limits. Disk can only grow. Lowering
+                            memory can stop processes. Changing CPU replaces
+                            pinning.
+                        </small>
+                    </Form>
+                )}
+                {(dialog === "stop" || dialog === "restart") && (
+                    <Confirm
+                        title={
+                            dialog === "restart"
+                                ? "Restart instance?"
+                                : "Stop instance?"
+                        }
+                        action={dialog === "restart" ? "Restart" : "Stop"}
+                        description="Active connections and running processes will be interrupted."
+                        onClose={() => setDialog("")}
+                        onConfirm={() => {
+                            void run(
+                                dialog === "restart" ? "restart" : "stop",
+                                row.name,
+                            );
+                        }}
+                    />
+                )}
+                {(dialog === "delete" || dialog === "forget") && (
+                    <Confirm
+                        title={
+                            dialog === "delete"
+                                ? "Delete instance?"
+                                : "Remove registration?"
+                        }
+                        action={
+                            dialog === "delete"
+                                ? "Delete permanently"
+                                : "Remove"
+                        }
+                        confirmation={row.name}
+                        description={
+                            dialog === "delete"
+                                ? "This destroys the guest, its files and network allocations."
+                                : "Remove panel access only if vNode confirms the record is missing."
+                        }
+                        onClose={() => setDialog("")}
+                        onConfirm={async () => {
+                            await api(
+                                base +
+                                    (dialog === "delete"
+                                        ? ""
+                                        : "/registration"),
+                                "DELETE",
+                            );
+                            router.replace(back);
+                        }}
+                    />
+                )}
+            </AnimatePresence>
+        </div>
+    );
+}
+
+function Provisioning({ base, can, row }: GuestContext) {
+    const [open, setOpen] = useState(false);
+    const status = useTelemetry<Installation>(
+        can(121) ? base + "/provisioning" : null,
+        3500,
+        can(121),
+    );
+    const data = status.data;
+    return (
+        <section className="guest-card">
+            <div className="guest-bar">
+                <h2>
+                    {data
+                        ? data.blueprint.identifier +
+                          " · " +
+                          data.blueprint.version
+                        : "Blueprint"}
+                </h2>
+                {can(122) && (
+                    <Button
+                        className="secondary"
+                        disabled={["queued", "running"].includes(
+                            data?.state ?? "",
+                        )}
+                        onClick={() => setOpen(true)}
+                    >
+                        Reinstall
+                    </Button>
+                )}
+            </div>
+            {status.error && (
+                <p className="muted">
+                    {status.error.includes("could not find")
+                        ? "No blueprint configured"
+                        : status.error}
+                </p>
+            )}
+            {data && (
+                <>
+                    <strong>
+                        {data.state} · {data.stage}
+                    </strong>
+                    {data.message && <p>{data.message}</p>}
+                    {data.truncated && <small>Showing recent output</small>}
+                    <pre>{data.output}</pre>
+                </>
+            )}
+            <AnimatePresence>
+                {open && (
+                    <Reinstall
+                        base={base}
+                        name={row.name}
+                        onClose={() => setOpen(false)}
+                        refresh={() => void status.refresh()}
+                    />
+                )}
+            </AnimatePresence>
+        </section>
+    );
+}
+
+function Reinstall({
+    base,
+    name,
+    onClose,
+    refresh,
+}: {
+    base: string;
+    name: string;
+    onClose: () => void;
+    refresh: () => void;
+}) {
+    const blueprint = useBlueprint();
+    return (
+        <Form
+            title="Reinstall in place"
+            action="Run installer"
+            wide
+            disabled={blueprint.blocked}
+            confirmation={name}
+            onClose={onClose}
+            submit={async (form) => {
+                await api(base + "/reinstall", "POST", blueprint.payload(form));
+                refresh();
+            }}
+        >
+            <p>
+                This starts the guest, stops its managed app and runs the
+                installer as root. The installer may change existing files.
+            </p>
+            <BlueprintInput state={blueprint} reinstall />
+        </Form>
+    );
+}

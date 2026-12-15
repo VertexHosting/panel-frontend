@@ -1,0 +1,260 @@
+/* Studio keeps navigation quiet and gives content a wide editorial measure. */
+html[data-appearance="studio"] {
+    --canvas: #000;
+    --deep: #09090b;
+    --surface: #151517;
+    --raised: #202023;
+    --hover: #ffffff0a;
+    --line: #ffffff1a;
+    --line-strong: #ffffff30;
+    --muted: #aaaab1;
+    --subtle: #9999a1;
+    --ink: #f5f5f7;
+    --accent: #98b3ff;
+    --panel-radius: 20px;
+    --control-radius: 12px;
+    --dialog-radius: 26px;
+    --dialog-fill: #19191bf7;
+    --card-shadow: none;
+    --title-size: clamp(38px, 4.7vw, 72px);
+    --toolbar-height: 52px;
+    --enter-y: 18px;
+    --enter-time: 0.48s;
+    --accent-fill: linear-gradient(90deg, #263cb6, #273dbb);
+}
+[data-appearance="studio"] {
+    &
+        .panel-frame
+        :is(
+            .header-inner,
+            .section-navigation,
+            .workspace-main,
+            .account-main
+        ) {
+        width: min(calc(100% - clamp(40px, 11vw, 200px)), 1272px);
+    }
+    & .panel-frame .app-header {
+        background: #000c;
+        border: 0;
+    }
+    & .app-header .brand strong {
+        font-size: 16px;
+    }
+    & .app-header .vertex-symbol {
+        width: 27px;
+        height: 27px;
+    }
+    & .header-inner :is(.panel-search, .section-switcher) {
+        background: none;
+        border: none;
+        font-size: 12px;
+    }
+    & .header-inner .panel-search :is(kbd, span) {
+        display: none;
+    }
+    & .header-inner .panel-search svg {
+        width: 19px;
+        height: 19px;
+    }
+    & .header-inner .header-divider {
+        display: none;
+    }
+    & .header-inner .account-avatar {
+        width: 26px;
+        height: 26px;
+    }
+    & .panel-frame .section-bar {
+        border: none;
+    }
+    & .panel-frame .section-navigation {
+        gap: clamp(22px, 3vw, 48px);
+        border-bottom: 1px solid var(--line-strong);
+    }
+    & .section-navigation a {
+        min-height: 54px;
+        font-size: 14px;
+        padding: 0;
+    }
+    & .section-navigation .nav-symbol {
+        display: none;
+    }
+    & .section-indicator {
+        background: white;
+        height: 1px;
+    }
+    & .panel-frame :is(.workspace-main, .account-main) {
+        padding-top: clamp(48px, 5vw, 86px);
+    }
+    & .panel-frame .workspace-main:has(.instance-detail, .node-monitor, .pe) {
+        padding-top: 34px;
+    }
+    & .panel-frame :is(.page-header, .pe-header) h1 {
+        font-weight: 645;
+        line-height: 1.04;
+        letter-spacing: -0.052em;
+    }
+    & .panel-frame .page-header {
+        margin-bottom: clamp(32px, 4vw, 70px);
+    }
+    & .guest .page-header {
+        margin-bottom: 20px;
+    }
+    & .panel-frame .page-header p {
+        font-size: 17px;
+        line-height: 1.5;
+        letter-spacing: -0.015em;
+    }
+    & :is(.account-main, .pe, .workspace-main:has(.node-monitor)) {
+        --title-size: clamp(34px, 3.8vw, 52px);
+    }
+    &
+        :is(.page-actions, .dialog-actions, .guest-tools, .admin-tools)
+        [data-slot="button"],
+    & :is(.button, .primary, .secondary, .danger) {
+        border-radius: 999px;
+    }
+    & .secondary {
+        color: var(--ink);
+    }
+    & .admin-home .overview-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 50px;
+        margin-bottom: 64px;
+    }
+    & .admin-home .overview-links > a,
+    & :is(.instance-list, .spaces .guest-list) .guest-item {
+        padding: 26px 4px;
+        background: none;
+        border: 0;
+        border-top: 1px solid var(--line-strong);
+        border-radius: 0;
+        box-shadow: none;
+        min-height: auto;
+        gap: 20px;
+        transition: color 0.22s;
+    }
+    & .admin-home .overview-links > a:hover {
+        transform: none;
+        color: var(--accent);
+    }
+    & .admin-home .overview-links > a > svg:last-child {
+        align-self: center;
+        width: 20px;
+        height: 20px;
+    }
+    & :is(.admin-home .overview-links, .instance-list, .spaces) a strong {
+        font-size: clamp(18px, 1.8vw, 25px);
+        letter-spacing: -0.035em;
+        font-weight: 610;
+    }
+    & :is(.admin-home .overview-links, .instance-list, .spaces) a small {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    & .panel-frame :is(.overview-icon, .guest-icon) {
+        background: none;
+        border: 0;
+        color: var(--ink);
+    }
+    & .panel-frame :is(.overview-icon, .guest-icon) svg {
+        width: 30px;
+        height: 30px;
+        stroke-width: 1.4;
+    }
+    & .guest .guest-list:is(.instance-list, .spaces .guest-list) {
+        padding: 0;
+        background: none;
+        border: 0;
+        border-radius: 0;
+    }
+    & :is(.instance-list, .spaces .guest-list) .guest-item:hover {
+        color: var(--accent);
+    }
+    & .panel-frame .guest-tabs button {
+        font-size: 14px;
+    }
+    & .guest-tabs button[data-state="active"]::after {
+        background: white;
+        height: 1px;
+    }
+    &
+        .panel-frame
+        :is(
+            .guest-card,
+            .surface-panel,
+            .settings-group,
+            .identity-card,
+            .pe-panel
+        ) {
+        border-color: transparent;
+    }
+    & .panel-frame :is(.guest-card, .admin-block) {
+        padding: clamp(22px, 2.4vw, 36px);
+    }
+    &
+        .panel-frame
+        :is(.guest-bar, .admin-block, .section-title, .look-panel)
+        h2 {
+        font-size: 21px;
+        letter-spacing: -0.032em;
+    }
+    & .panel-frame .admin-preset[data-active="true"] {
+        border-color: var(--line-strong);
+    }
+    & .vertex-dialog[data-state="open"] {
+        animation: content-enter 0.4s var(--ease);
+    }
+}
+@media (max-width: 760px) {
+    [data-appearance="studio"] {
+        & .admin-home .overview-links {
+            grid-template-columns: 1fr;
+            margin-bottom: 34px;
+        }
+        & .admin-home .overview-links > a,
+        & :is(.instance-list, .spaces .guest-list) .guest-item {
+            padding: 20px 0;
+            gap: 12px;
+        }
+        & .panel-frame :is(.workspace-main, .account-main) {
+            padding-top: 32px;
+        }
+        & .panel-frame .page-header h1 {
+            font-size: clamp(30px, 8vw, 42px);
+        }
+        & .panel-frame .page-header {
+            margin-bottom: 26px;
+        }
+        & .panel-frame .page-header p {
+            font-size: 15px;
+        }
+        & .panel-frame :is(.guest-card, .admin-block) {
+            padding: 18px;
+        }
+    }
+}
+
+[data-appearance="studio"] {
+    & .resource-list:has(a.resource-row),
+    & .bp-library[data-compact="false"] .bp-list {
+        border-radius: 0;
+        background: none;
+        border-inline: 0;
+        border-color: var(--line-strong);
+    }
+    & a.resource-row {
+        padding-inline: 4px;
+        padding-block: 24px;
+    }
+    & a.resource-row strong {
+        font-size: 18px;
+        letter-spacing: -0.025em;
+    }
+    & .panel-frame .node-metrics strong {
+        font-size: clamp(28px, 2.4vw, 36px);
+    }
+    & .pe-layout nav button[aria-current] {
+        background: #fff1;
+        border-color: transparent;
+    }
+}

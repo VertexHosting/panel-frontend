@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" fill="none">
+    <defs>
+        <radialGradient id="sky" cx="0" cy="0" r="1" gradientTransform="translate(550 180) rotate(65) scale(980 1240)" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#343e87"/><stop offset=".45" stop-color="#131a45"/><stop offset="1" stop-color="#080918"/>
+        </radialGradient>
+        <linearGradient id="rise" x1="1090" y1="170" x2="1440" y2="575" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#171452"/><stop offset=".45" stop-color="#3849b5"/><stop offset=".6" stop-color="#897ced"/><stop offset=".71" stop-color="#483d93"/><stop offset="1" stop-color="#0e102b"/>
+        </linearGradient>
+        <linearGradient id="fold" x1="535" y1="135" x2="-85" y2="630" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#11133e"/><stop offset=".34" stop-color="#233892"/><stop offset=".6" stop-color="#5372dc"/><stop offset=".83" stop-color="#17236d"/><stop offset="1" stop-color="#131441"/>
+        </linearGradient>
+        <linearGradient id="indigo" x1="315" y1="960" x2="130" y2="452" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#080920"/><stop offset=".57" stop-color="#1b266f"/><stop offset=".8" stop-color="#2a40aa"/><stop offset="1" stop-color="#8f9eff"/>
+        </linearGradient>
+        <linearGradient id="night" x1="930" y1="1090" x2="900" y2="537" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#0f1235"/><stop offset=".42" stop-color="#1b2b83"/><stop offset=".7" stop-color="#101439"/><stop offset="1" stop-color="#070819"/>
+        </linearGradient>
+        <linearGradient id="edge">
+            <stop stop-color="#b9c9ff"/><stop offset=".46" stop-color="#95b5ff" stop-opacity="0"/><stop offset=".84" stop-color="#a1a0ff"/><stop offset="1" stop-color="#e4d7ff"/>
+        </linearGradient>
+        <linearGradient id="arc" x1="1450" y1="500" x2="1630" y2="1024" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#8e99ff"/><stop offset=".27" stop-color="#363a9b"/><stop offset=".62" stop-color="#161547"/><stop offset="1" stop-color="#090b21"/>
+        </linearGradient>
+    </defs>
+    <path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+    <path fill="url(#rise)" d="M740 850C1420 252 1370 -7 1660 -112V1020H770Z"/>
+    <path fill="url(#fold)" d="M-20 -105C434 90 424 570 1110 832L20 990Z"/>
+    <path fill="url(#indigo)" stroke="url(#edge)" d="M-18 280C258 756 782 519 1304 953L0 1100Z"/>
+    <path fill="url(#night)" stroke="url(#edge)" d="M-10 565C528 1132 1037 235 1670 476V1110H-10Z"/>
+    <path fill="url(#arc)" stroke="url(#edge)" d="M502 1035C859 912 1161 480 1667 464V1080Z"/>
+</svg>

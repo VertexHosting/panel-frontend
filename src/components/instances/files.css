@@ -1,0 +1,202 @@
+.file-manager {
+    gap: 14px;
+    container-type: inline-size;
+}
+.file-tools {
+    gap: 16px;
+}
+.file-tools > .guest-tools:first-child {
+    flex: 1;
+}
+.file-tools [data-slot="native-select-wrapper"] {
+    width: min(230px, 100%);
+}
+.file-tools input[type="search"] {
+    min-width: min(100%, 190px);
+    max-width: 320px;
+}
+.file-location,
+.file-path,
+.file-path span,
+.file-path button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.file-path {
+    flex: 1;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--subtle);
+}
+.file-path button {
+    max-width: 100%;
+    color: var(--muted);
+    padding-block: 4px;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+.file-path button:enabled:hover {
+    color: var(--accent);
+}
+.file-path button:disabled {
+    color: var(--ink);
+    cursor: default;
+    opacity: 1;
+}
+.file-browser,
+.files-empty {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    overflow: hidden;
+}
+.files-empty {
+    color: var(--muted);
+    text-align: center;
+    padding: 48px 16px;
+}
+.file-browser table {
+    table-layout: fixed;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+.file-browser th,
+.file-browser td {
+    padding: 0 12px;
+    color: var(--muted);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    height: 54px;
+    vertical-align: middle;
+}
+.file-browser th {
+    height: 43px;
+    font-size: 12px;
+    font-weight: 500;
+    background: #0002;
+}
+.file-browser :is(th, td):first-child {
+    padding-left: 21px;
+}
+.file-browser tbody tr {
+    border-top: 1px solid var(--line);
+    transition: background 0.16s;
+}
+.file-browser tbody tr:is(:hover, :focus-within) {
+    background: var(--hover);
+}
+.file-browser th button,
+.file-browser .file-name button {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    text-align: left;
+    color: inherit;
+    width: 100%;
+}
+.file-browser th button:hover {
+    color: var(--ink);
+}
+.file-browser td.file-name button {
+    gap: 13px;
+    min-height: 52px;
+    padding-block: 9px;
+    font-size: 14px;
+    color: var(--ink);
+}
+.file-browser .file-name button:disabled {
+    cursor: default;
+    color: var(--muted);
+}
+.file-name button span {
+    min-width: 0;
+}
+.file-name b {
+    display: block;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.file-name svg {
+    color: var(--subtle);
+}
+.file-name .file-folder {
+    color: var(--accent);
+    fill: #94a5ff28;
+}
+.file-name button:enabled:hover b {
+    color: var(--accent);
+}
+.file-browser .file-name small {
+    display: none;
+}
+.file-size_bytes {
+    width: 120px;
+}
+.file-modified_at {
+    width: 216px;
+}
+.file-mode {
+    width: 162px;
+}
+.file-browser .file-actions {
+    width: 60px;
+    padding: 0 12px 0 4px;
+    text-align: right;
+}
+.file-actions .icon-button[data-state="open"] {
+    background: var(--hover);
+    color: var(--ink);
+}
+.menu-item.file-delete {
+    color: #ff9aab;
+}
+@container (max-width: 845px) {
+    .file-browser .file-mode {
+        display: none;
+    }
+    .file-browser .file-name .file-mobile-mode {
+        display: block;
+    }
+    .file-tools > .guest-tools:first-child {
+        flex-basis: 100%;
+    }
+    .file-tools input[type="search"] {
+        max-width: none;
+    }
+}
+@container (max-width: 640px) {
+    .file-browser :is(.file-size_bytes, .file-modified_at) {
+        display: none;
+    }
+    .file-browser .file-name small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .file-browser :is(th, td):first-child {
+        padding-left: 14px;
+    }
+    .file-tools [data-slot="native-select-wrapper"] {
+        width: 100%;
+    }
+    .file-tools > .guest-tools {
+        width: 100%;
+        gap: 7px;
+    }
+    .file-tools .guest-tools button {
+        flex: 1;
+        padding-inline: 8px;
+    }
+}
+@container (max-width: 390px) {
+    .file-tools .guest-tools button svg {
+        display: none;
+    }
+}

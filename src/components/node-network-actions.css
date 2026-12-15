@@ -1,0 +1,161 @@
+.network-heading,
+.network-actions,
+.network-toggles,
+.network-toggles label,
+.network-create .network-public {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.network-heading,
+.network-toggles,
+.network-create .network-public {
+    justify-content: space-between;
+}
+.network-heading h3 {
+    margin: 0;
+}
+.network-actions > button {
+    min-height: 36px;
+    font-size: 13px;
+    padding: 0 12px;
+}
+.network-create fieldset,
+.network-family,
+.network-pair {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+.network-create fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+.network-create label {
+    margin: 0;
+    min-width: 0;
+    line-height: 1.45;
+}
+.network-create [data-slot="native-select-wrapper"] {
+    width: 100%;
+}
+.network-create small {
+    display: block;
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 6px;
+}
+.network-create textarea {
+    min-height: 70px;
+}
+.network-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+}
+.network-family {
+    background: #ffffff04;
+    border: 1px solid var(--line-strong);
+    padding: 14px;
+    border-radius: 14px;
+    gap: 12px;
+}
+.network-family input,
+.network-family select {
+    font-size: 13px;
+    padding-left: 9px;
+}
+.network-toggles label {
+    gap: 6px;
+    font-size: 12px;
+}
+.network-advanced {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 16px;
+}
+.network-advanced summary {
+    font-size: 13px;
+    font-weight: 550;
+    cursor: pointer;
+}
+.network-advanced[open] > :not(summary),
+.network-create .notice,
+.network-create .muted {
+    margin-top: 16px;
+}
+.network-create .dialog-actions {
+    position: sticky;
+    bottom: -24px;
+    padding: 14px 0 22px;
+    background: #242427;
+    border-top: 1px solid var(--line);
+    margin: 18px 0 -22px;
+    z-index: 2;
+}
+@media (max-width: 560px) {
+    .network-pair {
+        grid-template-columns: 1fr;
+    }
+    .network-actions {
+        gap: 6px;
+    }
+}
+
+.node-monitor .network-link {
+    min-height: 30px;
+    height: auto;
+    padding: 3px 6px;
+    margin: -3px -6px;
+    color: var(--accent);
+    background: transparent;
+    box-shadow: none;
+    font-size: 13px;
+}
+.node-monitor .network-link:hover {
+    background: var(--raised);
+}
+.network-facts {
+    display: grid;
+    gap: 0;
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+.network-facts > div {
+    display: grid;
+    grid-template-columns: minmax(94px, 30%) 1fr;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+.network-facts dt {
+    color: var(--muted);
+}
+.network-facts dd,
+.network-create small {
+    overflow-wrap: anywhere;
+}
+.network-facts dd {
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+}
+.network-create input[readonly] {
+    color: var(--muted);
+}
+.network-facts ~ .dialog-actions .danger {
+    margin-right: auto;
+}
+
+.network-subnet {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--line);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.network-toggles:has([name="ipv6_dhcp"]) {
+    gap: 6px;
+}

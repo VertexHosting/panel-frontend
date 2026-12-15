@@ -1,7 +1,17 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence } from "motion/react";
-import { Check, Download, Eye, Palette, Trash2, Upload, X } from "lucide-react";
+import {
+    Check,
+    Download,
+    Eye,
+    Palette,
+    Pencil,
+    Trash2,
+    Upload,
+    X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { allowed, useAuth } from "@/lib/auth";
@@ -94,25 +104,34 @@ export function ThemeLibrary({ themes, presets, refresh, apply }: Props) {
     return (
         <section
             className="surface-panel admin-block theme-library"
+            id="themes"
             data-vp="theme-library"
         >
             <div className="admin-line">
                 <div>
                     <h2>Themes</h2>
                     <p className="muted">
-                        Import a .vpt package and preview it in this tab.
+                        Create or import a .vpt package and preview it in this
+                        tab.
                     </p>
                 </div>
                 {allowed(access, 169) && (
-                    <Button
-                        className="secondary"
-                        onClick={() => {
-                            setFile(null);
-                            setUpload(true);
-                        }}
-                    >
-                        <Upload /> Import theme
-                    </Button>
+                    <div className="admin-tools">
+                        <Button asChild className="secondary">
+                            <Link href="/admin/config/editor">
+                                <Pencil /> Open theme editor
+                            </Link>
+                        </Button>
+                        <Button
+                            className="secondary"
+                            onClick={() => {
+                                setFile(null);
+                                setUpload(true);
+                            }}
+                        >
+                            <Upload /> Import theme
+                        </Button>
+                    </div>
                 )}
             </div>
             {themes.map((theme) => {
@@ -190,6 +209,24 @@ export function ThemeLibrary({ themes, presets, refresh, apply }: Props) {
                                     Use theme
                                 </Button>
                             )}
+                            {allowed(access, 169) && allowed(access, 170) && (
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="icon-button"
+                                    asChild
+                                >
+                                    <Link
+                                        href={
+                                            "/admin/config/editor/" + theme.id
+                                        }
+                                        title="Edit theme"
+                                        aria-label={"Edit " + theme.name}
+                                    >
+                                        <Pencil />
+                                    </Link>
+                                </Button>
+                            )}
                             {allowed(access, 170) && (
                                 <Button
                                     variant="ghost"
@@ -224,9 +261,15 @@ export function ThemeLibrary({ themes, presets, refresh, apply }: Props) {
                 );
             })}
             <div className="theme-help">
-                <a href="/themes/aurora.vpt" download>
-                    <Download size={14} /> Example package
-                </a>
+                <div className="admin-tools">
+                    <span className="muted">Examples</span>
+                    <a href="/themes/aurora.vpt" download>
+                        <Download size={14} /> Aurora
+                    </a>
+                    <a href="/themes/ichigo.vpt" download>
+                        <Download size={14} /> Ichigo
+                    </a>
+                </div>
                 {!safeTheme && (
                     <a href="/admin/config?safe-theme=1">
                         Open without custom CSS

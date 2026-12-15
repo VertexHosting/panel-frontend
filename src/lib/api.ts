@@ -15,8 +15,11 @@ export async function api<T>(
     return readEnvelope<T>(response, path);
 }
 
-export async function buildPackage(body: FormData) {
-    const path = "/blueprints/editor/build";
+export async function buildPackage(
+    body: FormData,
+    library: "blueprints" | "themes" = "blueprints",
+) {
+    const path = "/" + library + "/editor/build";
     const response = await request(path, "POST", body);
     if (!response.ok) return readEnvelope<never>(response, path);
     return response.blob();

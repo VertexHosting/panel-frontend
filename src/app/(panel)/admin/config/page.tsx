@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth, allowed } from "@/lib/auth";
 import { useData } from "@/lib/data";
+import { PanelSettings as GeneralSettings } from "@/components/admin/panel-settings";
 import { AppearancePreview } from "@/components/appearance-picker";
 import { ThemeLibrary, ThemePicker } from "@/components/theme-library";
 import type { Theme } from "@/lib/themes";
@@ -89,6 +90,7 @@ export default function PanelSettings() {
                     )
                 }
             />
+            <GeneralSettings />
             {presets.loading && <Skeleton />}
             {presets.error && (
                 <ErrorNotice message={presets.error} retry={presets.refresh} />

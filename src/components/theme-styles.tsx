@@ -1,27 +1,30 @@
 "use client";
 import { useLayoutEffect } from "react";
 import { toast } from "sonner";
-import { previewStyles, themeFile } from "@/lib/themes";
+import { previewStyles, themeFile, type DraftPreview } from "@/lib/themes";
 
 export function ThemeStyles({
     id,
     preview,
+    draft,
     onFailure,
 }: {
     id: string | null | undefined;
     preview: boolean;
+    draft?: DraftPreview;
     onFailure: (value: null) => void;
 }) {
     useLayoutEffect(() => {
         if (id === undefined) return;
         const previous = document.getElementById("vpanel-theme");
-        if (!id || document.documentElement.dataset.safeTheme === "true") {
+        const source = draft ?? id;
+        if (!source || document.documentElement.dataset.safeTheme === "true") {
             previous?.remove();
             return;
         }
 
-        if (!preview) {
-            const href = themeFile(id, "theme.css");
+        if (!preview && typeof source === "string") {
+            const href = themeFile(source, "theme.css");
             if (previous?.getAttribute("href") === href) return;
             previous?.remove();
             const link = document.createElement("link");
@@ -42,7 +45,7 @@ export function ThemeStyles({
         const controller = new AbortController();
         const style = document.createElement("style");
         style.id = "vpanel-theme";
-        previewStyles(id, controller.signal)
+        previewStyles(source, controller.signal)
             .then((css) => {
                 if (controller.signal.aborted) return;
                 style.textContent = css;
@@ -60,6 +63,6 @@ export function ThemeStyles({
             controller.abort();
             style.remove();
         };
-    }, [id, preview, onFailure]);
+    }, [id, preview, draft, onFailure]);
     return null;
 }

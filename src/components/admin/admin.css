@@ -178,3 +178,19 @@
         font-size: 12px;
     }
 }
+
+.panel-settings > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.panel-settings dt {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+}
+.panel-settings dd:has(button) {
+    margin-top: auto;
+    padding-top: 10px;
+}

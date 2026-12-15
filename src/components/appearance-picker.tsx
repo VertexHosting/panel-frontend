@@ -124,8 +124,8 @@ export function PreviewBar() {
         <aside className="look-bar" aria-label="Appearance preview">
             <Palette size={16} />
             <span>Preview</span>
-            {preview.theme ? (
-                <strong>{preview.theme.name}</strong>
+            {preview.theme || preview.draft ? (
+                <strong>{preview.theme?.name ?? preview.draft?.name}</strong>
             ) : (
                 <select
                     aria-label="Preview appearance"
@@ -139,7 +139,7 @@ export function PreviewBar() {
                     ))}
                 </select>
             )}
-            {path !== "/admin/config" && (
+            {!preview.draft && path !== "/admin/config" && (
                 <Link href="/admin/config">Panel config</Link>
             )}
             <Button

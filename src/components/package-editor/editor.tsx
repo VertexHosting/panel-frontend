@@ -1,38 +1,26 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence } from "motion/react";
+import { PackageHeader } from "./header";
 import {
     ArrowLeft,
     Box,
     Braces,
     Cable,
-    Check,
-    ChevronDown,
-    Download,
     FileCode2,
     FolderOpen,
-    LoaderCircle,
     Package,
-    Save,
     SquareTerminal,
-    Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { allowed, useAuth } from "@/lib/auth";
 import { bytes } from "@/lib/node-telemetry";
-import { Confirm, ErrorNotice } from "../common";
+import { ErrorNotice } from "../common";
 import type { SavedBlueprint } from "../blueprint-library";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
 import { Application, General, Ports } from "./settings";
 import { Variables } from "./variables";
 import { Installer, PackageFiles } from "./files";
@@ -82,48 +70,6 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
     const [error, setError] = useState("");
     const [archive, setArchive] = useState<File>();
     const [dirty, setDirty] = useState(false);
-    const [replacing, setReplacing] = useState(false);
-    const [pending, setPending] = useState<File>();
-    const fileInput = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        if (!dirty) return;
-        function warn(event: BeforeUnloadEvent) {
-            event.preventDefault();
-            event.returnValue = true;
-        }
-        function leave(event: MouseEvent) {
-            const link =
-                event.target instanceof Element
-                    ? event.target.closest("a[href]")
-                    : null;
-            if (
-                !link ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey ||
-                link.hasAttribute("download") ||
-                link.getAttribute("target") === "_blank"
-            )
-                return;
-            if (
-                !window.confirm(
-                    "Leave the editor and discard your unsaved changes?",
-                )
-            ) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-        }
-        window.addEventListener("beforeunload", warn);
-        document.addEventListener("click", leave, true);
-        return () => {
-            window.removeEventListener("beforeunload", warn);
-            document.removeEventListener("click", leave, true);
-        };
-    }, [dirty]);
-
     const parsed = useMemo(() => {
         try {
             return { model: readManifest(draft.manifest), error: "" };
@@ -188,7 +134,6 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
             setError((e as Error).message);
         } finally {
             setBusy(null);
-            setPending(undefined);
         }
     }
 
@@ -261,107 +206,23 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
                 <ArrowLeft size={15} />
                 Blueprints
             </Link>
-            <div className="pe-header">
-                <div>
-                    <h1>Package editor</h1>
-                    <div className="pe-state">
-                        {archive && <Check size={14} />}
-                        <span>
-                            {draft.filename || "Untitled"}
-                            {dirty ? " · Unsaved" : ""}
-                            {archive
-                                ? " · Validated · " + bytes(archive.size)
-                                : ""}
-                        </span>
-                    </div>
-                </div>
-                <div className="pe-actions">
-                    <input
-                        ref={fileInput}
-                        hidden
-                        type="file"
-                        accept=".vbp"
-                        aria-label="Open local package"
-                        onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            event.target.value = "";
-                            if (file) {
-                                if (dirty) setPending(file);
-                                else void load(file);
-                            }
-                        }}
-                    />
-                    <Button
-                        className="secondary"
-                        disabled={!!busy}
-                        onClick={() => fileInput.current?.click()}
-                    >
-                        {busy === "open" ? (
-                            <LoaderCircle className="spin" />
-                        ) : (
-                            <Upload />
-                        )}
-                        Open file
-                    </Button>
-                    <Button
-                        className="secondary"
-                        disabled={!!busy}
-                        onClick={() => void run("validate")}
-                    >
-                        {busy === "validate" ? (
-                            <LoaderCircle className="spin" />
-                        ) : (
-                            <Check />
-                        )}
-                        Validate
-                    </Button>
-                    <Button
-                        className="secondary"
-                        disabled={!!busy}
-                        onClick={() => void run("download")}
-                    >
-                        {busy === "download" ? (
-                            <LoaderCircle className="spin" />
-                        ) : (
-                            <Download />
-                        )}
-                        Download
-                    </Button>
-                    <div className={replaceAllowed ? "pe-split" : ""}>
-                        <Button
-                            disabled={!!busy}
-                            onClick={() => void run("save")}
-                        >
-                            {busy === "save" || busy === "replace" ? (
-                                <LoaderCircle className="spin" />
-                            ) : (
-                                <Save />
-                            )}
-                            {original ? "Save as copy" : "Save to library"}
-                        </Button>
-                        {replaceAllowed && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        disabled={!!busy}
-                                        size="icon"
-                                        aria-label="More save options"
-                                    >
-                                        <ChevronDown />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                        onSelect={() => setReplacing(true)}
-                                    >
-                                        Replace original…
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
-                    </div>
-                </div>
-            </div>
+            <PackageHeader
+                title="Package editor"
+                extension=".vbp"
+                filename={draft.filename}
+                archive={archive}
+                dirty={dirty}
+                busy={busy}
+                load={load}
+                run={run}
+                original={original?.filename}
+                replaceAllowed={!!replaceAllowed}
+                replaceDescription={
+                    "This overwrites " +
+                    original?.filename +
+                    " in the library. Future installations will use the new contents. Existing instances stay unchanged."
+                }
+            />
             {error && <ErrorNotice message={error} />}
             {section !== "Blueprint.toml" && draft.manifest.includes("#") && (
                 <p className="pe-format-note">
@@ -474,37 +335,6 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
                     )}
                 </fieldset>
             </div>
-            <AnimatePresence>
-                {pending && (
-                    <Confirm
-                        key="open"
-                        title="Discard unsaved changes?"
-                        description={
-                            "Opening " +
-                            pending.name +
-                            " will replace your current draft."
-                        }
-                        action="Open file"
-                        onClose={() => setPending(undefined)}
-                        onConfirm={() => load(pending)}
-                    />
-                )}
-                {replacing && original && (
-                    <Confirm
-                        key="replace"
-                        title="Replace the original package?"
-                        description={
-                            "This overwrites " +
-                            original.filename +
-                            " in the library. Future installations will use the new contents. Existing instances stay unchanged."
-                        }
-                        action="Replace original"
-                        confirmation={original.filename}
-                        onClose={() => setReplacing(false)}
-                        onConfirm={() => run("replace")}
-                    />
-                )}
-            </AnimatePresence>
         </div>
     );
 }

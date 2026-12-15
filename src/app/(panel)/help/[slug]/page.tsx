@@ -29,6 +29,7 @@ const destinations: Record<string, number[]> = {
     "/admin/users": [ADMIN_ACCESS, 40],
     "/admin/roles": [ADMIN_ACCESS, 16],
     "/admin/config": [ADMIN_ACCESS, 152],
+    "/admin/config/editor": [ADMIN_ACCESS, 152, 168, 169],
     "/admin/audit": [ADMIN_ACCESS, 96],
 };
 

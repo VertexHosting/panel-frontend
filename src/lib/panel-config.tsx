@@ -11,7 +11,7 @@ import { usePathname } from "next/navigation";
 import { allowed, ADMIN_ACCESS, useSession } from "./auth";
 import { useData } from "./data";
 import { ThemeStyles } from "@/components/theme-styles";
-import type { Theme } from "./themes";
+import type { DraftPreview, Theme } from "./themes";
 import { CloudLighting } from "@/components/cloud-glass";
 
 export const appearances = {
@@ -28,7 +28,7 @@ export type PanelConfig = {
     theme_id: string | null;
 };
 
-type Preview = { appearance: Appearance; theme?: Theme };
+type Preview = { appearance: Appearance; theme?: Theme; draft?: DraftPreview };
 
 type ConfigState = ReturnType<typeof useData<PanelConfig>> & {
     preview: Preview | null;
@@ -51,7 +51,11 @@ export function PanelConfigProvider({ children }: { children: ReactNode }) {
     const canPreview =
         access && allowed(access, ADMIN_ACCESS) && allowed(access, 152);
     const active =
-        canPreview && (!preview?.theme || (!safeTheme && allowed(access, 168)))
+        canPreview &&
+        (!(preview?.theme || preview?.draft) ||
+            (!safeTheme && allowed(access, 168))) &&
+        (!preview?.draft ||
+            (preview.draft.path === path && allowed(access, 169)))
             ? preview
             : null;
     const appearance = active?.appearance ?? data?.appearance;
@@ -111,7 +115,8 @@ export function PanelConfigProvider({ children }: { children: ReactNode }) {
         >
             <ThemeStyles
                 id={safeTheme ? null : themeId}
-                preview={!!active?.theme}
+                preview={!!active?.theme || !!active?.draft}
+                draft={active?.draft}
                 onFailure={setPreview}
             />
             {appearance === "cloud" && <CloudLighting />}

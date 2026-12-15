@@ -2366,43 +2366,6 @@ h1[tabindex="-1"]:focus-visible {
     margin-top: 22px;
 }
 
-.user-lookup-results {
-    display: grid;
-    gap: 6px;
-    margin: 12px 0;
-    max-height: 240px;
-    overflow-y: auto;
-}
-.user-lookup-option {
-    height: auto;
-    width: 100%;
-    justify-content: space-between;
-    text-align: left;
-    padding: 12px;
-    background: transparent;
-    border: 1px solid var(--line);
-    box-shadow: none;
-}
-.user-lookup-option.selected {
-    background: #8291e514;
-    border-color: #8291e5;
-}
-.user-lookup-option > span:first-child {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-}
-.user-lookup-option strong {
-    font-size: 13px;
-    white-space: normal;
-}
-.user-lookup-option small {
-    color: var(--muted);
-    font-size: 12px;
-    overflow-wrap: anywhere;
-    white-space: normal;
-}
-
 .system-role-list {
     display: grid;
     gap: 10px;

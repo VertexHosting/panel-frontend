@@ -59,6 +59,7 @@ export const groups = [
         title: "Instances",
         items: [
             [112, "View instances"],
+            [139, "Rename instances"],
             [137, "Read live metrics"],
             [134, "View networking"],
             [117, "Start"],

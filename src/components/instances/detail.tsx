@@ -14,6 +14,7 @@ import {
     Network,
     Terminal,
     PackageOpen,
+    Pencil,
     type LucideIcon,
 } from "lucide-react";
 import { canFavorite, FavoriteButton } from "./favorite";
@@ -44,7 +45,7 @@ import {
     DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { BlueprintInput, useBlueprint } from "./blueprint";
-import { Form, JsonDetails, Limits } from "./forms";
+import { Form, InstanceName, JsonDetails, Limits } from "./forms";
 import { ConnectionAddresses } from "./allocations";
 import { Networking } from "./network";
 import { Files } from "./files";
@@ -163,6 +164,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const canSwitch = admin
         ? row.admin?.can_view_workspace
         : allowed(access, ADMIN_ACCESS) && allowed(access, 112);
+    const canRename = active && can(139);
     const canMove = !admin && row.can_move;
     const showAdvanced = [120, 123, 124, 125, 126, 130, 133, 137].some(can);
     const meta = [
@@ -181,6 +183,18 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                 <div className="instance-identity">
                     <div className="guest-tools">
                         <h1 data-vp="instance-name">{row.name}</h1>
+                        {canRename && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="icon-button"
+                                aria-label="Rename instance"
+                                title="Rename instance"
+                                onClick={() => setDialog("rename")}
+                            >
+                                <Pencil size={16} />
+                            </Button>
+                        )}
                         {canFavorite(row) && (
                             <FavoriteButton
                                 key={row.id}
@@ -495,6 +509,23 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                 </>
             )}
             <AnimatePresence>
+                {dialog === "rename" && canRename && (
+                    <Form
+                        title="Rename instance"
+                        icon={Pencil}
+                        description="Everyone with access will see the new name. The hostname and connection addresses stay the same."
+                        action="Rename"
+                        onClose={() => setDialog("")}
+                        submit={async (data) => {
+                            const name = field(data, "name");
+                            if (name === row.name) return;
+                            await api(base + "/name", "PUT", { name });
+                            await info.refresh();
+                        }}
+                    >
+                        <InstanceName value={row.name} />
+                    </Form>
+                )}
                 {dialog === "move" && row.can_move && (
                     <MoveInstance {...context} onClose={() => setDialog("")} />
                 )}

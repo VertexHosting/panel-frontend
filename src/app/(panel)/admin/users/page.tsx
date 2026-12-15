@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { ChevronLeft, ChevronRight, Search, UserPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, UserPlus } from "lucide-react";
 import { useAuth, allowed } from "@/lib/auth";
 import { useData } from "@/lib/data";
 import { displayName } from "@/lib/api";
@@ -13,26 +13,18 @@ import {
     type Account,
 } from "@/components/admin/account";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+    initials,
+    MemberSearchInput,
+    useMemberFilter,
+} from "@/components/member-search";
 
 type Directory = { users: Account[]; next_cursor: string | null };
 
 export default function Users() {
     const { access } = useAuth();
     const [creating, setCreating] = useState(false);
-    const [search, setSearch] = useState("");
-    const [query, setQuery] = useState("");
-    const [cursors, setCursors] = useState<string[]>([]);
-
-    useEffect(() => {
-        if (search.trim() === query) return;
-        const timer = window.setTimeout(() => {
-            setCursors([]);
-            setQuery(search.trim());
-        }, 240);
-        return () => clearTimeout(timer);
-    }, [query, search]);
-
+    const { search, setSearch, query, cursors, setCursors } = useMemberFilter();
     const params = new URLSearchParams({ limit: "25" });
     if (query) params.set("q", query);
     if (cursors.length) params.set("before", cursors[cursors.length - 1]);
@@ -60,17 +52,12 @@ export default function Users() {
                 }
             />
             <div className="admin-stack">
-                <div className="admin-search">
-                    <Search size={17} />
-                    <Input
-                        type="search"
-                        aria-label="Search users"
-                        placeholder="Search by name, username or email"
-                        maxLength={254}
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                    />
-                </div>
+                <MemberSearchInput
+                    aria-label="Search users"
+                    value={search}
+                    onChange={setSearch}
+                    busy={users.loading || search.trim() !== query}
+                />
                 {users.error && (
                     <ErrorNotice message={users.error} retry={users.refresh} />
                 )}
@@ -96,9 +83,10 @@ export default function Users() {
                                                 className="admin-avatar"
                                                 aria-hidden
                                             >
-                                                {Array.from(
-                                                    name,
-                                                )[0]?.toUpperCase()}
+                                                {initials(
+                                                    account.name,
+                                                    account.username,
+                                                )}
                                             </span>
                                             <div>
                                                 <strong>{name}</strong>

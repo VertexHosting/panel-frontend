@@ -101,6 +101,30 @@ export function Form({
         </Dialog>
     );
 }
+export function InstanceName({ value }: { value?: string }) {
+    return (
+        <Label>
+            Display name
+            <Input
+                name="name"
+                defaultValue={value}
+                placeholder="api-01"
+                autoComplete="off"
+                spellCheck={false}
+                required
+                onChange={({ currentTarget: input }) => {
+                    const length = Array.from(input.value.trim()).length;
+                    input.setCustomValidity(
+                        length < 1 || length > 100
+                            ? "Enter a name with 1–100 characters."
+                            : "",
+                    );
+                }}
+            />
+        </Label>
+    );
+}
+
 export function Text({
     name,
     label,

@@ -1,6 +1,6 @@
 "use client";
 import { Invitations } from "@/components/workspaces/overview";
-import { InstanceList } from "@/components/instances/list";
+import { OverviewInstances } from "@/components/instances/list";
 import { useAuth } from "@/lib/auth";
 import { displayName } from "@/lib/api";
 export default function WorkspacePage() {
@@ -18,7 +18,7 @@ export default function WorkspacePage() {
                 </div>
             </header>
             <Invitations compact />
-            <InstanceList personal />
+            <OverviewInstances />
         </>
     );
 }

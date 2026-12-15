@@ -22,34 +22,98 @@ import { NativeSelect } from "../ui/native-select";
 import type { SavedBlueprint } from "../blueprint-library";
 import { BlueprintInput, useBlueprint } from "./blueprint";
 import { canFavorite, FavoriteButton } from "./favorite";
-import { Form, Limits, Text, Toggle } from "./forms";
+import { Form, InstanceName, Limits, Text, Toggle } from "./forms";
 import { CreationNetworking, creationNetwork } from "./network";
 import "./instances.css";
 
-export function InstanceList({
-    admin = false,
-    workspace,
-    personal = false,
-    node,
-}: {
+type ListOptions = {
     admin?: boolean;
     workspace?: string;
-    personal?: boolean;
     node?: string;
+};
+
+function useInventory(path: string) {
+    const [history, setHistory] = useState<string[]>([]);
+    const before = history.at(-1);
+    const list = useData<Inventory>(before ? path + "&before=" + before : path);
+    return { ...list, history, setHistory };
+}
+
+export function OverviewInstances() {
+    const personal = useInventory("/me/instances?personal=true");
+    const favorites = useInventory("/me/instances?favorites=true");
+
+    async function refresh(instance: Instance) {
+        const lastOnPage =
+            favorites.data?.instances.length === 1 &&
+            favorites.data.instances[0].id === instance.id;
+        const updates = [];
+        if (!instance.workspace_id) updates.push(personal.refresh());
+        if (lastOnPage && favorites.history.length) {
+            favorites.setHistory((old) => old.slice(0, -1));
+        } else {
+            updates.push(favorites.refresh());
+        }
+        await Promise.all(updates);
+    }
+
+    return (
+        <div className="overview-instances">
+            <InstanceSection
+                title="Personal instances"
+                list={personal}
+                onFavorite={refresh}
+            />
+            <InstanceSection
+                title="Favorites"
+                list={favorites}
+                favorites
+                onFavorite={refresh}
+            />
+        </div>
+    );
+}
+
+export function InstanceList({ admin = false, workspace, node }: ListOptions) {
+    const query = new URLSearchParams();
+    if (workspace) query.set("workspace_id", workspace);
+    if (node) query.set("vnode_id", node);
+    const list = useInventory(
+        (admin ? "/instances" : "/me/instances") + "?" + query,
+    );
+    return (
+        <InstanceSection
+            title={node ? "Managed instances" : "Instances"}
+            admin={admin}
+            workspace={workspace}
+            node={node}
+            list={list}
+            onFavorite={list.refresh}
+        />
+    );
+}
+
+function InstanceSection({
+    admin = false,
+    workspace,
+    node,
+    title,
+    favorites = false,
+    list,
+    onFavorite,
+}: ListOptions & {
+    title: string;
+    favorites?: boolean;
+    list: ReturnType<typeof useInventory>;
+    onFavorite: (instance: Instance) => Promise<void>;
 }) {
     const can = useInstanceAccess(admin);
     const [create, setCreate] = useState(false);
     const [search, setSearch] = useState("");
-    const [history, setHistory] = useState<string[]>([]);
-    const query = new URLSearchParams();
-    if (workspace) query.set("workspace_id", workspace);
-    if (personal) query.set("personal", "true");
-    if (node) query.set("vnode_id", node);
-    if (history.length) query.set("before", history[history.length - 1]);
-    const list = useData<Inventory>(
-        (admin ? "/instances" : "/me/instances") + "?" + query,
-    );
+    const { history, setHistory } = list;
     const items = list.data?.instances ?? [];
+    if (favorites && !items.length && !history.length && !list.error)
+        return null;
     const filtered =
         items.length > 4
             ? items.filter((i) =>
@@ -59,7 +123,7 @@ export function InstanceList({
                       i.admin?.label,
                       i.admin?.username,
                       i.admin?.owner_name,
-                      i.workspace_name,
+                      i.workspace_name ?? (favorites ? "Personal" : ""),
                       i.admin?.remote_id,
                   ]
                       .join(" ")
@@ -75,18 +139,12 @@ export function InstanceList({
         </Button>
     );
     return (
-        <div className="guest">
+        <section className="guest" aria-label={title}>
             {admin && !node ? (
-                <PageHeader title="Instances" actions={actions} />
+                <PageHeader title={title} actions={actions} />
             ) : (
                 <div className="guest-bar">
-                    <h2>
-                        {node
-                            ? "Managed instances"
-                            : workspace
-                              ? "Instances"
-                              : "Personal instances"}
-                    </h2>
+                    <h2>{title}</h2>
                     {actions}
                 </div>
             )}
@@ -96,14 +154,16 @@ export function InstanceList({
                 <ErrorNotice message={list.error} retry={list.refresh} />
             ) : !items.length ? (
                 <Empty
-                    title="No instances"
+                    title={favorites ? "No more favorites" : "No instances"}
                     showIcon={false}
                     description={
-                        admin
-                            ? "Create an instance or import one from a vNode."
-                            : workspace
-                              ? "You have no visible instances in this workspace."
-                              : "Instances assigned directly to you will appear here."
+                        favorites
+                            ? "Go back to the previous page."
+                            : admin
+                              ? "Create an instance or import one from a vNode."
+                              : workspace
+                                ? "You have no visible instances in this workspace."
+                                : "Instances assigned directly to you will appear here."
                     }
                 />
             ) : (
@@ -112,7 +172,7 @@ export function InstanceList({
                         <Input
                             placeholder="Find an instance on this page"
                             type="search"
-                            aria-label="Filter this page"
+                            aria-label={"Filter " + title.toLowerCase()}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
@@ -172,6 +232,10 @@ export function InstanceList({
                                                   ? "Container"
                                                   : "Instance",
                                             i.admin?.label,
+                                            favorites
+                                                ? (i.workspace_name ??
+                                                  "Personal")
+                                                : null,
                                             i.maintenance
                                                 ? "Maintenance"
                                                 : null,
@@ -184,7 +248,7 @@ export function InstanceList({
                                 {canFavorite(i) ? (
                                     <FavoriteButton
                                         instance={i}
-                                        onSaved={list.refresh}
+                                        onSaved={() => onFavorite(i)}
                                     />
                                 ) : (
                                     <ChevronRight size={16} />
@@ -225,7 +289,7 @@ export function InstanceList({
                     />
                 )}
             </AnimatePresence>
-        </div>
+        </section>
     );
 }
 
@@ -341,7 +405,7 @@ export function CreateInstance({
             )}
             {can(122) && <BlueprintInput state={blueprint} />}
             <div className="guest-grid">
-                <Text name="name" label="Name" placeholder="api-01" required />
+                <InstanceName />
                 <Label>
                     Type
                     <NativeSelect
@@ -440,19 +504,23 @@ export function ImportInstance({
                         title="Import instance"
                         action="Import"
                         onClose={() => setOpen(false)}
-                        submit={async () => {
+                        submit={async (data) => {
                             const instance = await api<Instance>(
                                 "/vnodes/" + node + "/instances/import",
                                 "POST",
-                                { remote_id: remote },
+                                {
+                                    remote_id: remote,
+                                    name: field(data, "name"),
+                                },
                             );
                             router.push("/admin/instances/" + instance.id);
                         }}
                     >
-                        <p>
-                            Register {remote} without changing the guest. It
-                            will start unassigned.
-                        </p>
+                        <InstanceName />
+                        <small>
+                            This registers {remote} as an unassigned instance.
+                            The guest stays unchanged.
+                        </small>
                     </Form>
                 )}
             </AnimatePresence>

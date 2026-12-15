@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { api, displayName } from "@/lib/api";
+import { api, displayName, type User } from "@/lib/api";
+import { ADMIN_ACCESS, allowed, useAuth } from "@/lib/auth";
+import {
+    MemberSearchInput,
+    MemberPicker,
+    SelectedMember,
+} from "../member-search";
 import { field, instanceLabel, type Instance } from "@/lib/instances";
 import {
     flag,
@@ -15,7 +21,7 @@ import {
     type Override,
 } from "@/lib/workspaces";
 import { ErrorNotice, Skeleton } from "../common";
-import { Form, Text } from "../instances/forms";
+import { Form } from "../instances/forms";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import { NativeSelect } from "../ui/native-select";
@@ -28,8 +34,73 @@ type Props = {
     refresh: () => void;
 };
 
+function InviteAccount({
+    data,
+    canLookup,
+    selected,
+    setSelected,
+}: {
+    data: Details;
+    canLookup: boolean;
+    selected?: User;
+    setSelected: (user?: User) => void;
+}) {
+    const [identifier, setIdentifier] = useState("");
+    if (!canLookup)
+        return (
+            <MemberSearchInput
+                name="identifier"
+                required
+                aria-label="Username or email"
+                placeholder="Exact @username or email address"
+                value={identifier}
+                onChange={setIdentifier}
+            />
+        );
+
+    if (selected)
+        return (
+            <>
+                <input
+                    type="hidden"
+                    name="identifier"
+                    value={"@" + selected.username}
+                />
+                <SelectedMember
+                    item={selected}
+                    onChange={() => setSelected(undefined)}
+                />
+            </>
+        );
+
+    return (
+        <MemberPicker
+            status={(item) => {
+                if (
+                    "username" in item &&
+                    item.username === data.workspace.owner
+                )
+                    return "Owner";
+                const existing = data.members.find(
+                    (member) => member.user_id === item.id,
+                );
+                if (existing)
+                    return existing.accepted_at ? "Member" : "Invited";
+            }}
+            onSelect={(item) => {
+                if ("username" in item) setSelected(item);
+            }}
+        />
+    );
+}
+
 export function MemberForm({ data, member, onClose, refresh }: Props) {
     const w = data.workspace;
+    const { access } = useAuth();
+    const [selected, setSelected] = useState<User>();
+    const canLookup =
+        allowed(access, ADMIN_ACCESS) &&
+        (allowed(access, 22) || (allowed(access, 112) && allowed(access, 115)));
     const [mask, setMask] = useState(
         member
             ? BigInt(member.permissions)
@@ -56,6 +127,7 @@ export function MemberForm({ data, member, onClose, refresh }: Props) {
                     : "Invite member"
             }
             action={member ? "Save changes" : "Send invitation"}
+            disabled={!member && canLookup && !selected}
             onClose={onClose}
             wide
             submit={async (form) => {
@@ -75,11 +147,11 @@ export function MemberForm({ data, member, onClose, refresh }: Props) {
         >
             {!member && (
                 <>
-                    <Text
-                        name="identifier"
-                        label="Username or email"
-                        placeholder="@username or name@example.com"
-                        required
+                    <InviteAccount
+                        data={data}
+                        canLookup={canLookup}
+                        selected={selected}
+                        setSelected={setSelected}
                     />
                     <small>
                         They’ll see an invitation in the panel for seven days.

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { MemberSearchInput, initials } from "../member-search";
 import {
     Crown,
     Ellipsis,
@@ -43,16 +45,10 @@ function Identity({
     self: boolean;
 }) {
     const label = displayName(name, username);
-    const initials = (name?.trim() || username)
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => Array.from(word)[0])
-        .join("")
-        .toUpperCase();
     return (
         <div className={styles.identity}>
             <span className={styles.initials} aria-hidden="true">
-                {initials}
+                {initials(name, username)}
             </span>
             <div>
                 <strong>{label}</strong>
@@ -72,8 +68,20 @@ export function Members({
 }) {
     const { user } = useAuth();
     const { workspace, members, grantable, overrides } = data;
-    const active = members.filter((member) => member.accepted_at);
-    const pending = members.filter((member) => !member.accepted_at);
+    const [search, setSearch] = useState("");
+    const query = search.trim().replace(/^@+/, "").toLowerCase();
+    const matches = (username: string, name?: string) =>
+        username.toLowerCase().includes(query) ||
+        !!name?.toLowerCase().includes(query);
+    const ownerName =
+        workspace.owner_name || (workspace.is_owner ? user.name : undefined);
+    const showOwner = matches(workspace.owner, ownerName);
+    const visible = members.filter((member) =>
+        matches(member.username, member.name),
+    );
+    const active = visible.filter((member) => member.accepted_at);
+    const pending = visible.filter((member) => !member.accepted_at);
+    const count = active.length + Number(showOwner);
     const can = (bit: number) => has(workspace.permissions, bit);
 
     function memberRow(member: Member) {
@@ -186,40 +194,54 @@ export function Members({
 
     return (
         <div className={styles.people}>
-            <section>
-                <h2>
-                    Members <span>{active.length + 1}</span>
-                </h2>
-                <ul>
-                    <li className={styles.person}>
-                        <Identity
-                            name={
-                                workspace.owner_name ||
-                                (workspace.is_owner ? user.name : undefined)
-                            }
-                            username={workspace.owner}
-                            self={workspace.is_owner}
-                        />
-                        <span className={styles.owner}>
-                            <Crown size={15} /> Owner · Full access
-                        </span>
-                        {workspace.created_at && (
-                            <small className={styles.date}>
-                                Created{" "}
-                                <time
-                                    dateTime={workspace.created_at}
-                                    title={date(workspace.created_at)}
-                                >
-                                    {shortDate.format(
-                                        new Date(workspace.created_at),
-                                    )}
-                                </time>
-                            </small>
+            {(members.length > 0 || search) && (
+                <MemberSearchInput
+                    aria-label="Search workspace members and pending invitations"
+                    placeholder="Search by name or username"
+                    value={search}
+                    onChange={setSearch}
+                />
+            )}
+            {!showOwner && !visible.length && (
+                <p className="muted" role="status">
+                    No members or pending invitations match this search.
+                </p>
+            )}
+            {count > 0 && (
+                <section>
+                    <h2>
+                        Members <span>{count}</span>
+                    </h2>
+                    <ul>
+                        {showOwner && (
+                            <li className={styles.person}>
+                                <Identity
+                                    name={ownerName}
+                                    username={workspace.owner}
+                                    self={workspace.is_owner}
+                                />
+                                <span className={styles.owner}>
+                                    <Crown size={15} /> Owner · Full access
+                                </span>
+                                {workspace.created_at && (
+                                    <small className={styles.date}>
+                                        Created{" "}
+                                        <time
+                                            dateTime={workspace.created_at}
+                                            title={date(workspace.created_at)}
+                                        >
+                                            {shortDate.format(
+                                                new Date(workspace.created_at),
+                                            )}
+                                        </time>
+                                    </small>
+                                )}
+                            </li>
                         )}
-                    </li>
-                    {active.map(memberRow)}
-                </ul>
-            </section>
+                        {active.map(memberRow)}
+                    </ul>
+                </section>
+            )}
             {pending.length > 0 && (
                 <section>
                     <h2>

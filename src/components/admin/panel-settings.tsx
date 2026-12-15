@@ -2,22 +2,27 @@
 
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { Globe, KeyRound, Mail } from "lucide-react";
+import { Globe, KeyRound, Mail, Send } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { allowed, useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data";
-import { ErrorNotice, Skeleton } from "@/components/common";
+import { Confirm, ErrorNotice, Skeleton } from "@/components/common";
 import { Form } from "@/components/instances/forms";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { CheckSmtp, SmtpForm, smtpSummary, type Smtp } from "./smtp-settings";
 
 const path = "/panel-config/settings";
 type Settings = {
     revision: string;
     email_from_name: string;
     email_from_address: string;
+    mail_provider: "resend" | "smtp" | "disabled";
+    smtp: Smtp | null;
+    smtp_password_configured: boolean;
     resend_configured: boolean;
     frontend_url: string;
 };
@@ -34,28 +39,40 @@ export function PanelSettings() {
 function SettingsCard({ initial }: { initial: Settings }) {
     const { access } = useAuth();
     const [current, setCurrent] = useState(initial);
-    const [editing, setEditing] = useState<"sender" | "key" | "url" | null>(
-        null,
-    );
+    const [editing, setEditing] = useState<
+        "sender" | "key" | "url" | "provider" | "smtp" | "remove-smtp" | null
+    >(null);
     const [moved, setMoved] = useState(false);
     const close = () => setEditing(null);
 
-    async function save(form: FormData) {
+    const save = (form: FormData) => update(Object.fromEntries(form));
+    const smtp = current.smtp;
+    const usingSmtp = current.mail_provider === "smtp";
+    const emailOff = current.mail_provider === "disabled";
+    const canSwitch = allowed(access, 175);
+    const removingLastProvider = usingSmtp && !current.resend_configured;
+    const keyAction = current.resend_configured ? "Replace key" : "Add key";
+
+    async function update(changes: Record<string, unknown>) {
         const updated = await api<Settings>(path, "PATCH", {
             revision: current.revision,
-            ...Object.fromEntries(form),
+            ...changes,
         });
         setCurrent(updated);
-        if (form.has("frontend_url")) {
+        if ("frontend_url" in changes) {
             setMoved(
                 new URL(updated.frontend_url).origin !== window.location.origin,
             );
         }
-        toast.success("Panel settings saved");
+        toast.success(
+            changes.clear_smtp
+                ? "SMTP settings removed"
+                : "Panel settings saved",
+        );
     }
 
     return (
-        <section className="surface-panel admin-block">
+        <section className="surface-panel admin-block mb-[32px]">
             <h2>Email and frontend</h2>
             <dl className="admin-facts panel-settings">
                 <div>
@@ -84,19 +101,17 @@ function SettingsCard({ initial }: { initial: Settings }) {
                 </div>
                 <div>
                     <dt>
-                        <KeyRound size={15} /> Resend API key
+                        <Send size={15} /> Email provider
                     </dt>
-                    <dd>
-                        {current.resend_configured ? "Configured" : "Missing"}
-                    </dd>
-                    {allowed(access, 158) && !moved && (
+                    <dd>{emailOff ? "Off" : usingSmtp ? "SMTP" : "Resend"}</dd>
+                    {canSwitch && !moved && (
                         <dd>
                             <Button
                                 size="sm"
                                 className="secondary"
-                                onClick={() => setEditing("key")}
+                                onClick={() => setEditing("provider")}
                             >
-                                Replace key
+                                Change provider
                             </Button>
                         </dd>
                     )}
@@ -119,6 +134,70 @@ function SettingsCard({ initial }: { initial: Settings }) {
                     )}
                 </div>
             </dl>
+            {emailOff && (
+                <p className="notice" role="status">
+                    Email is off. New registrations, account setup, password
+                    resets and email changes are unavailable until a provider is
+                    enabled.
+                </p>
+            )}
+            <div className="mail-servers">
+                <div className="admin-record admin-line">
+                    <div>
+                        <strong>Resend API key</strong>
+                        <small>
+                            {current.resend_configured
+                                ? "Configured"
+                                : "No key saved"}
+                        </small>
+                    </div>
+                    {allowed(access, 158) && !moved && (
+                        <Button
+                            size="sm"
+                            className="secondary"
+                            onClick={() => setEditing("key")}
+                        >
+                            {keyAction}
+                        </Button>
+                    )}
+                </div>
+                <div className="admin-record admin-line">
+                    <div>
+                        <strong>SMTP server</strong>
+                        <small>
+                            {smtp ? smtpSummary(smtp) : "No server configured"}
+                        </small>
+                        {usingSmtp && allowed(access, 174) && !canSwitch && (
+                            <small>
+                                Ask a provider admin to switch away from SMTP
+                                before removing it.
+                            </small>
+                        )}
+                    </div>
+                    {allowed(access, 174) && !moved && (
+                        <div className="admin-tools">
+                            {smtp && <CheckSmtp revision={current.revision} />}
+                            {smtp && (!usingSmtp || canSwitch) && (
+                                <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    className="danger"
+                                    onClick={() => setEditing("remove-smtp")}
+                                >
+                                    Remove SMTP
+                                </Button>
+                            )}
+                            <Button
+                                size="sm"
+                                className="secondary"
+                                onClick={() => setEditing("smtp")}
+                            >
+                                {smtp ? "Edit SMTP" : "Set up SMTP"}
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </div>
             {moved && (
                 <p className="notice" role="status">
                     Browser access has moved.{" "}
@@ -129,12 +208,71 @@ function SettingsCard({ initial }: { initial: Settings }) {
                 </p>
             )}
             <AnimatePresence>
+                {editing === "remove-smtp" && smtp && (
+                    <Confirm
+                        key="remove-smtp"
+                        title={
+                            removingLastProvider
+                                ? "Remove SMTP and turn off email?"
+                                : "Remove SMTP settings?"
+                        }
+                        description={
+                            "This deletes the saved server and login for " +
+                            smtp.host +
+                            ". " +
+                            (removingLastProvider
+                                ? "This is your only provider. New registrations, account setup, password resets and email changes will stop until you enable a provider."
+                                : usingSmtp
+                                  ? "All new account emails will use the saved Resend key. Make sure Resend allows your sender address."
+                                  : "Your current email delivery setting will stay the same.")
+                        }
+                        action={
+                            removingLastProvider
+                                ? "Remove and turn off email"
+                                : usingSmtp
+                                  ? "Switch to Resend and remove"
+                                  : "Remove SMTP"
+                        }
+                        confirmation={
+                            removingLastProvider ? "DISABLE" : undefined
+                        }
+                        onClose={close}
+                        onConfirm={() =>
+                            update({
+                                clear_smtp: true,
+                                mail_provider: usingSmtp
+                                    ? removingLastProvider
+                                        ? "disabled"
+                                        : "resend"
+                                    : undefined,
+                            })
+                        }
+                    />
+                )}
+                {editing === "smtp" && (
+                    <SmtpForm
+                        key="smtp"
+                        initial={smtp}
+                        active={usingSmtp}
+                        hasPassword={current.smtp_password_configured}
+                        close={close}
+                        save={update}
+                    />
+                )}
+                {editing === "provider" && (
+                    <ProviderForm
+                        key="provider"
+                        current={current}
+                        close={close}
+                        save={save}
+                    />
+                )}
                 {editing === "sender" && (
                     <Form
                         key="sender"
                         title="Edit email sender"
                         icon={Mail}
-                        description="Use a sender on a domain verified in Resend. This applies to all account emails."
+                        description="Use an address your email provider allows. Both providers use the same sender."
                         action="Save sender"
                         onClose={close}
                         submit={save}
@@ -167,10 +305,14 @@ function SettingsCard({ initial }: { initial: Settings }) {
                 {editing === "key" && (
                     <Form
                         key="key"
-                        title="Replace Resend API key"
+                        title={
+                            current.resend_configured
+                                ? "Replace Resend API key"
+                                : "Add Resend API key"
+                        }
                         icon={KeyRound}
-                        description="Use a key allowed to send from your sender domain. The next email will use this key. You won’t be able to view it again here."
-                        action="Replace key"
+                        description="Use a key allowed to send from your sender domain. You won’t be able to view it again here."
+                        action={keyAction}
                         onClose={close}
                         submit={save}
                     >
@@ -198,6 +340,75 @@ function SettingsCard({ initial }: { initial: Settings }) {
                 )}
             </AnimatePresence>
         </section>
+    );
+}
+
+function ProviderForm({
+    current,
+    close,
+    save,
+}: {
+    current: Settings;
+    close: () => void;
+    save: (form: FormData) => Promise<void>;
+}) {
+    const [provider, setProvider] = useState(current.mail_provider);
+    const disabling = provider === "disabled";
+    const missing =
+        (provider === "smtp" && !current.smtp) ||
+        (provider === "resend" && !current.resend_configured);
+    return (
+        <Form
+            title="Change email provider"
+            icon={Send}
+            description="This affects all account emails, including password resets. Saved credentials for both providers are retained."
+            action={disabling ? "Turn off email" : "Switch provider"}
+            confirmation={
+                disabling && current.mail_provider !== "disabled"
+                    ? "DISABLE"
+                    : undefined
+            }
+            disabled={missing || provider === current.mail_provider}
+            onClose={close}
+            submit={save}
+        >
+            <Label>
+                Email provider
+                <NativeSelect
+                    name="mail_provider"
+                    value={provider}
+                    onChange={(e) =>
+                        setProvider(e.target.value as Settings["mail_provider"])
+                    }
+                >
+                    <option value="resend">Resend</option>
+                    <option value="smtp">SMTP</option>
+                    <option value="disabled">Off</option>
+                </NativeSelect>
+            </Label>
+            {disabling ? (
+                <p className="notice error">
+                    New registrations, account setup, verification emails,
+                    password resets and email changes are unavailable while
+                    email is off.
+                </p>
+            ) : missing ? (
+                <p className="notice">
+                    {provider === "smtp"
+                        ? "Set up SMTP in Email and frontend first."
+                        : "Add a Resend API key in Email and frontend first."}
+                </p>
+            ) : (
+                <p className="muted">
+                    Mail from <strong>{current.email_from_address}</strong> will
+                    go through{" "}
+                    <strong>
+                        {provider === "smtp" ? current.smtp?.host : "Resend"}
+                    </strong>
+                    .
+                </p>
+            )}
+        </Form>
     );
 }
 

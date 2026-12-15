@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
-import { api, displayName, type User } from "@/lib/api";
+import { useState } from "react";
+import { api, displayName } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data";
 import type { Workspace } from "@/lib/workspaces";
@@ -8,12 +8,15 @@ import type { GuestContext } from "@/lib/instances";
 import { Form } from "./forms";
 import { ErrorNotice, Skeleton } from "../common";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import {
+    MemberPicker,
+    SelectedMember,
+    type SearchResult,
+} from "../member-search";
 import { Label } from "../ui/label";
 import { NativeSelect } from "../ui/native-select";
 
 type Props = GuestContext & { onClose: () => void };
-type Destination = Pick<Workspace, "id" | "name" | "owner" | "owner_name">;
 
 export function MoveInstance({ row, base, refresh, onClose }: Props) {
     const { user } = useAuth();
@@ -84,51 +87,26 @@ export function MoveInstance({ row, base, refresh, onClose }: Props) {
 
 export function Assignment({ row, base, refresh, onClose }: Props) {
     const [kind, setKind] = useState(row.workspace_id ? "workspace" : "user");
-    const [q, setQ] = useState("");
-    const [search, setSearch] = useState("");
-    const [choice, choose] = useState<{
-        name: string;
-        body: { owner_id: string } | { workspace_id: string };
-    }>();
-    useEffect(() => {
-        const timer = setTimeout(() => setSearch(q.trim()), 250);
-        return () => clearTimeout(timer);
-    }, [q]);
-    const term =
-        search.length > 1 && search === q.trim()
-            ? encodeURIComponent(search)
-            : "";
-    const users = useData<{ users: User[] }>(
-        term && kind === "user" ? "/users/lookup?limit=8&q=" + term : null,
-    );
-    const spaces = useData<Destination[]>(
-        term && kind === "workspace" ? "/workspaces/lookup?q=" + term : null,
-    );
-    const results = kind === "user" ? users : spaces;
-    const matches =
-        kind === "user"
-            ? users.data?.users.map((u) => ({
-                  name: displayName(u.name, u.username) + " · " + u.email,
-                  body: { owner_id: u.id },
-              }))
-            : spaces.data?.map((w) => ({
-                  name:
-                      w.name +
-                      " · " +
-                      displayName(w.owner_name, w.owner) +
-                      (w.owner_name ? " (@" + w.owner + ")" : ""),
-                  body: { workspace_id: w.id },
-              }));
+    const [choice, choose] = useState<SearchResult | null>();
+    const current =
+        kind === "workspace" ? row.workspace_id : row.admin?.owner_id;
     return (
         <Form
             title="Change access"
             action="Update access"
             onClose={onClose}
             confirmation={row.name}
-            disabled={!choice}
+            disabled={choice === undefined}
             submit={async () => {
-                if (!choice) return;
-                await api(base, "PUT", choice.body);
+                if (choice === undefined) return;
+                await api(
+                    base,
+                    "PUT",
+                    choice && "owner" in choice
+                        ? { workspace_id: choice.id }
+                        : { owner_id: choice?.id ?? "" },
+                );
+
                 refresh();
             }}
         >
@@ -144,61 +122,38 @@ export function Assignment({ row, base, refresh, onClose }: Props) {
                     onChange={(e) => {
                         setKind(e.target.value);
                         choose(undefined);
-                        setQ("");
-                        setSearch("");
                     }}
                 >
                     <option value="user">User</option>
                     <option value="workspace">Workspace</option>
                 </NativeSelect>
             </Label>
-            <Label>
-                {kind === "user"
-                    ? "Username or email"
-                    : "Workspace name or owner username"}
-                <Input
-                    value={q}
-                    type="search"
-                    autoComplete="off"
-                    onChange={(e) => {
-                        setQ(e.target.value);
-                        choose(undefined);
-                    }}
-                />
-            </Label>
-            {term && results.error && <ErrorNotice message={results.error} />}
-            {term && results.loading && <small>Searching…</small>}
-            {term &&
-                matches?.map((item) => (
-                    <Button
-                        type="button"
-                        className="secondary"
-                        key={
-                            "owner_id" in item.body
-                                ? item.body.owner_id
-                                : item.body.workspace_id
+            {choice === undefined ? (
+                <>
+                    <MemberPicker
+                        key={kind}
+                        workspaces={kind === "workspace"}
+                        onSelect={choose}
+                        status={(item) =>
+                            item.id === current ? "Current" : undefined
                         }
-                        onClick={() => choose(item)}
-                    >
-                        {item.name}
-                    </Button>
-                ))}
-            {term && matches && !matches.length && <small>No matches</small>}
-            {(row.admin?.owner_id || row.workspace_id) && (
-                <Button
-                    type="button"
-                    className="secondary"
-                    onClick={() =>
-                        choose({
-                            name: "Leave unassigned",
-                            body: { owner_id: "" },
-                        })
-                    }
-                >
-                    Remove access
-                </Button>
+                    />
+                    {(row.admin?.owner_id || row.workspace_id) && (
+                        <Button
+                            type="button"
+                            className="text-button destructive"
+                            onClick={() => choose(null)}
+                        >
+                            Remove access
+                        </Button>
+                    )}
+                </>
+            ) : (
+                <SelectedMember
+                    item={choice}
+                    onChange={() => choose(undefined)}
+                />
             )}
-            {choice && <strong>{choice.name}</strong>}
         </Form>
     );
 }

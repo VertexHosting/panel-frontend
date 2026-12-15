@@ -18,6 +18,11 @@
 .guest-stack {
     gap: 20px;
 }
+.overview-instances {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+}
 .guest > [data-orientation="horizontal"] {
     min-width: 0;
 }

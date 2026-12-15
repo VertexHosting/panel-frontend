@@ -59,8 +59,7 @@
 }
 .admin-block small,
 .admin-facts dt,
-.admin-directory small,
-.admin-search svg {
+.admin-directory small {
     display: block;
     font-size: 13px;
     color: var(--muted);
@@ -68,19 +67,6 @@
 .admin-facts dd {
     font-size: 15px;
     margin-top: 4px;
-}
-.admin-search {
-    position: relative;
-}
-.admin-search svg {
-    pointer-events: none;
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    left: 14px;
-}
-.admin-search input {
-    padding-left: 42px;
 }
 .admin-directory a {
     display: grid;
@@ -193,4 +179,12 @@
 .panel-settings dd:has(button) {
     margin-top: auto;
     padding-top: 10px;
+}
+
+.mail-servers {
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+}
+.mail-servers small {
+    margin-top: 4px;
 }

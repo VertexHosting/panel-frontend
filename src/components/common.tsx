@@ -191,6 +191,16 @@ export function Dialog({
                     Icon ? "vertex-dialog creation-dialog" : "vertex-dialog"
                 }
                 showCloseButton={false}
+                onEscapeKeyDown={(event) => {
+                    const target = event.target;
+                    if (
+                        target instanceof HTMLInputElement &&
+                        target.hasAttribute("data-member-search") &&
+                        target.value
+                    ) {
+                        event.preventDefault();
+                    }
+                }}
                 onCloseAutoFocus={(event) => {
                     event.preventDefault();
                     if (trigger.current?.isConnected) trigger.current.focus();

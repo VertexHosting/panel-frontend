@@ -13,6 +13,7 @@ function Switch({
 }) {
     return (
         <SwitchPrimitive.Root
+            data-vp="switch"
             data-slot="switch"
             data-size={size}
             className={cn(

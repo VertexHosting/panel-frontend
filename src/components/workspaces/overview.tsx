@@ -136,6 +136,7 @@ export function Workspaces() {
                 <div className="guest-list">
                     {list.data.map((w) => (
                         <Link
+                            data-vp="workspace-card"
                             className="guest-item"
                             key={w.id}
                             href={"/workspaces/" + w.id}

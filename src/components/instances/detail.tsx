@@ -176,11 +176,11 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         .join(" · ");
 
     return (
-        <div className="guest instance-detail">
-            <header className="instance-header">
+        <div data-vp="instance" className="guest instance-detail">
+            <header data-vp="instance-header" className="instance-header">
                 <div className="instance-identity">
                     <div className="guest-tools">
-                        <h1>{row.name}</h1>
+                        <h1 data-vp="instance-name">{row.name}</h1>
                         {canFavorite(row) && (
                             <FavoriteButton
                                 key={row.id}
@@ -216,7 +216,10 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                         )}
                     </div>
                 </div>
-                <div className="guest-tools instance-actions">
+                <div
+                    data-vp="instance-actions"
+                    className="guest-tools instance-actions"
+                >
                     {active && (can(117) || can(118)) && (
                         <>
                             <small>Instance</small>

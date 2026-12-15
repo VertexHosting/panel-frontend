@@ -32,7 +32,7 @@ export function AdminOverview() {
     }>(allowed(access, 96) ? "/access/audit-log?limit=5" : null);
     const tools = adminTools.filter((item) => allowed(access, item.bit));
     return (
-        <div className="admin-home">
+        <div data-vp="admin-overview" className="admin-home">
             <PageHeader title="Administration" />
             {!tools.length && (
                 <Empty

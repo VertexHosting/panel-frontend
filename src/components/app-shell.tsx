@@ -120,6 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         );
     return (
         <div
+            data-vp="panel"
             className="panel-frame"
             data-section={section}
             data-collapsed={collapsed}
@@ -148,6 +149,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <SectionNavigation label={section} navigation={navigation} />
             )}
             <main
+                data-vp="content"
                 id="main-content"
                 tabIndex={-1}
                 className={settings ? "account-main" : "workspace-main"}

@@ -58,7 +58,12 @@ export function Brand() {
     const { data } = usePanelConfig();
     const name = data?.panel_name ?? "vPanel";
     return (
-        <Link className="brand" href="/" aria-label={name + " home"}>
+        <Link
+            data-vp="brand"
+            className="brand"
+            href="/"
+            aria-label={name + " home"}
+        >
             <Image
                 className="vertex-symbol"
                 src={vertexIcon}
@@ -120,7 +125,10 @@ export function Topbar({
     const SectionIcon =
         sections.find((item) => item.label === section)?.icon ?? Layers3;
     return (
-        <header className={`app-header ${settings ? "account-header" : ""}`}>
+        <header
+            data-vp="header"
+            className={`app-header ${settings ? "account-header" : ""}`}
+        >
             <div className="header-inner">
                 <div className="brand-group">
                     {section !== "Help" && (
@@ -195,7 +203,7 @@ export function Topbar({
                         </DropdownMenu>
                     )}
                     <PreviewBar />
-                    <div className="header-actions">
+                    <div data-vp="header-actions" className="header-actions">
                         {settings && (
                             <Link
                                 className="account-return"
@@ -460,6 +468,7 @@ export function SectionNavigation({
     return (
         <div id="section-bar" className="section-bar">
             <nav
+                data-vp="navigation"
                 className="section-navigation"
                 ref={nav}
                 aria-label={label + " navigation"}

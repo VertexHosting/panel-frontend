@@ -6,10 +6,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth, allowed } from "@/lib/auth";
 import { useData } from "@/lib/data";
-import {
-    AppearancePreview,
-    PresetAppearance,
-} from "@/components/appearance-picker";
+import { AppearancePreview } from "@/components/appearance-picker";
+import { ThemeLibrary, ThemePicker } from "@/components/theme-library";
+import type { Theme } from "@/lib/themes";
 import {
     appearances,
     usePanelConfig,
@@ -39,10 +38,38 @@ export default function PanelSettings() {
     const can = (bit: number) => allowed(access, bit);
     const config = usePanelConfig();
     const presets = useData<Preset[]>(path);
+    const library = useData<Theme[]>(can(168) ? "/themes" : null);
+    const themes = library.data ?? [];
+    const canApply = can(168) && can(171);
+    const themeName = (id: string) => {
+        const theme = themes.find((item) => item.id === id);
+        return theme ? theme.name + " · " + theme.version : "Custom theme";
+    };
     const [editor, setEditor] = useState<Editor | null>(null);
     const active = presets.data?.find((preset) => preset.active);
     const editing = editor?.action === "edit" ? editor.preset : null;
-    const initial = editing ?? active;
+    const initial =
+        editing ??
+        (active && {
+            ...active,
+            appearance: config.preview?.appearance ?? active.appearance,
+            theme_id: canApply
+                ? config.preview
+                    ? (config.preview.theme?.id ?? null)
+                    : active.theme_id
+                : null,
+        });
+
+    function editAppearance(
+        appearance: PanelConfig["appearance"],
+        theme_id: string | null,
+    ) {
+        if (active)
+            setEditor({
+                action: "edit",
+                preset: { ...active, appearance, theme_id },
+            });
+    }
 
     async function refresh(message: string) {
         toast.success(message);
@@ -66,20 +93,41 @@ export default function PanelSettings() {
             {presets.error && (
                 <ErrorNotice message={presets.error} retry={presets.refresh} />
             )}
+            {config.safeTheme && (
+                <p className="notice">
+                    Custom CSS is disabled in this tab.{" "}
+                    <a href="/admin/config?safe-theme=0">Exit recovery mode</a>
+                </p>
+            )}
             {active && (
                 <AppearancePreview
                     edit={
-                        can(154) && can(155)
+                        can(154) &&
+                        can(155) &&
+                        ((!active.theme_id && !config.preview?.theme) ||
+                            canApply)
                             ? () =>
-                                  setEditor({
-                                      action: "edit",
-                                      preset: {
-                                          ...active,
-                                          appearance:
-                                              config.preview ??
-                                              active.appearance,
-                                      },
-                                  })
+                                  editAppearance(
+                                      config.preview?.appearance ??
+                                          active.appearance,
+                                      config.preview?.theme?.id ?? null,
+                                  )
+                            : undefined
+                    }
+                />
+            )}
+            {can(168) && library.error && (
+                <ErrorNotice message={library.error} retry={library.refresh} />
+            )}
+            {can(168) && library.data && (
+                <ThemeLibrary
+                    themes={themes}
+                    presets={presets.data ?? []}
+                    refresh={library.refresh}
+                    apply={
+                        canApply && can(154) && can(155) && active
+                            ? (theme) =>
+                                  editAppearance(theme.appearance, theme.id)
                             : undefined
                     }
                 />
@@ -103,19 +151,22 @@ export default function PanelSettings() {
                                 )}
                             </div>
                             <div className="admin-tools">
-                                {!preset.active && can(155) && (
-                                    <Button
-                                        className="secondary"
-                                        onClick={() =>
-                                            setEditor({
-                                                action: "activate",
-                                                preset,
-                                            })
-                                        }
-                                    >
-                                        Activate
-                                    </Button>
-                                )}
+                                {!preset.active &&
+                                    can(155) &&
+                                    ((!preset.theme_id && !active?.theme_id) ||
+                                        canApply) && (
+                                        <Button
+                                            className="secondary"
+                                            onClick={() =>
+                                                setEditor({
+                                                    action: "activate",
+                                                    preset,
+                                                })
+                                            }
+                                        >
+                                            Activate
+                                        </Button>
+                                    )}
                                 {can(154) && (!preset.active || can(155)) && (
                                     <Button
                                         className="secondary"
@@ -155,11 +206,11 @@ export default function PanelSettings() {
                             <div>
                                 <dt>Appearance</dt>
                                 <dd>
-                                    {
-                                        appearances[
-                                            preset.appearance ?? "desktop"
-                                        ].name
-                                    }
+                                    {preset.theme_id
+                                        ? themeName(preset.theme_id)
+                                        : appearances[
+                                              preset.appearance ?? "desktop"
+                                          ].name}
                                 </dd>
                             </div>
                             <div>
@@ -201,6 +252,9 @@ export default function PanelSettings() {
                                 {
                                     name: form.get("name"),
                                     appearance: form.get("appearance"),
+                                    theme_id: canApply
+                                        ? form.get("theme_id") || null
+                                        : undefined,
                                     panel_name: form.get("panel_name"),
                                     registration_enabled: form.has(
                                         "registration_enabled",
@@ -241,13 +295,10 @@ export default function PanelSettings() {
                                 appearances.
                             </p>
                         )}
-                        <PresetAppearance
-                            initial={
-                                editing?.appearance ??
-                                config.preview ??
-                                active?.appearance ??
-                                "desktop"
-                            }
+                        <ThemePicker
+                            initial={initial}
+                            themes={themes}
+                            editable={canApply}
                         />
                         <div className="creation-option">
                             <Toggle
@@ -284,14 +335,11 @@ export default function PanelSettings() {
                     >
                         <p>
                             The panel will be called{" "}
-                            <strong>{editor.preset.panel_name}</strong> and use
-                            the{" "}
-                            {
-                                appearances[
-                                    editor.preset.appearance ?? "desktop"
-                                ].name
-                            }{" "}
-                            appearance. Public registration will be{" "}
+                            <strong>{editor.preset.panel_name}</strong> and use{" "}
+                            {editor.preset.theme_id
+                                ? themeName(editor.preset.theme_id)
+                                : appearances[editor.preset.appearance].name}
+                            . Public registration will be{" "}
                             {editor.preset.registration_enabled
                                 ? "open"
                                 : "closed"}

@@ -128,7 +128,10 @@ export function InstanceList({
                             </Button>
                         </div>
                     )}
-                    <div className="guest-list instance-list">
+                    <div
+                        data-vp="instance-list"
+                        className="guest-list instance-list"
+                    >
                         {filtered.map((i) => (
                             <motion.div
                                 key={i.id}
@@ -136,6 +139,7 @@ export function InstanceList({
                                 transition={{
                                     layout: { duration: 0.22, ease: "easeOut" },
                                 }}
+                                data-vp="instance-card"
                                 className="guest-item"
                                 data-kind={i.kind}
                                 data-maintenance={i.maintenance}
@@ -156,7 +160,9 @@ export function InstanceList({
                                             i.id
                                         }
                                     >
-                                        <strong>{i.name}</strong>
+                                        <strong data-vp="instance-name">
+                                            {i.name}
+                                        </strong>
                                     </Link>
                                     <small>
                                         {[

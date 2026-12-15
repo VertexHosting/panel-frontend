@@ -305,6 +305,7 @@ export function Stream({
     }, [output]);
     return (
         <section
+            data-vp="console"
             className={
                 "guest-card" + (openApplications ? " primary-console" : "")
             }
@@ -395,6 +396,7 @@ export function Stream({
                     </pre>
                     {kind === "console" && (
                         <form
+                            data-vp="console-command"
                             className="stream-command"
                             onSubmit={(e) => {
                                 e.preventDefault();

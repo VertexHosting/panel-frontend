@@ -42,12 +42,16 @@ export function PageHeader({
     actions?: ReactNode;
 }) {
     return (
-        <div className="page-header">
+        <div data-vp="page-header" className="page-header">
             <div>
                 <h1>{title}</h1>
                 {description && <p className="muted">{description}</p>}
             </div>
-            {actions && <div className="page-actions">{actions}</div>}
+            {actions && (
+                <div data-vp="page-actions" className="page-actions">
+                    {actions}
+                </div>
+            )}
         </div>
     );
 }

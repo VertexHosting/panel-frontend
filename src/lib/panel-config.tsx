@@ -10,6 +10,8 @@ import {
 import { usePathname } from "next/navigation";
 import { allowed, ADMIN_ACCESS, useSession } from "./auth";
 import { useData } from "./data";
+import { ThemeStyles } from "@/components/theme-styles";
+import type { Theme } from "./themes";
 import { CloudLighting } from "@/components/cloud-glass";
 
 export const appearances = {
@@ -23,11 +25,15 @@ export type PanelConfig = {
     panel_name: string;
     registration_enabled: boolean;
     appearance: Appearance;
+    theme_id: string | null;
 };
 
+type Preview = { appearance: Appearance; theme?: Theme };
+
 type ConfigState = ReturnType<typeof useData<PanelConfig>> & {
-    preview: Appearance | null;
-    setPreview: (value: Appearance | null) => void;
+    preview: Preview | null;
+    safeTheme: boolean;
+    setPreview: (value: Preview | null) => void;
 };
 
 const Config = createContext<ConfigState | null>(null);
@@ -37,28 +43,58 @@ export function PanelConfigProvider({ children }: { children: ReactNode }) {
     const { data, refresh } = config;
     const { access } = useSession();
     const path = usePathname();
-    const [preview, setPreview] = useState<Appearance | null>(null);
+    const [preview, setPreview] = useState<Preview | null>(null);
+    const [safeTheme, setSafeTheme] = useState(false);
+    useLayoutEffect(() => {
+        setSafeTheme(document.documentElement.dataset.safeTheme === "true");
+    }, []);
     const canPreview =
         access && allowed(access, ADMIN_ACCESS) && allowed(access, 152);
-    const active = canPreview ? preview : null;
+    const active =
+        canPreview && (!preview?.theme || (!safeTheme && allowed(access, 168)))
+            ? preview
+            : null;
+    const appearance = active?.appearance ?? data?.appearance;
+    const themeId = active
+        ? (active.theme?.id ?? null)
+        : data
+          ? (data.theme_id ?? null)
+          : undefined;
 
     useEffect(() => {
-        if (!canPreview) setPreview(null);
-    }, [canPreview]);
+        if (!active) return;
+        const exit = (event: KeyboardEvent) => {
+            if (
+                event.key === "Escape" &&
+                !document.querySelector('[role="dialog"], [role="alertdialog"]')
+            ) {
+                setPreview(null);
+            }
+        };
+        window.addEventListener("keydown", exit);
+        return () => window.removeEventListener("keydown", exit);
+    }, [active]);
+
+    useEffect(() => {
+        if (!canPreview || (preview && !active)) setPreview(null);
+    }, [canPreview, preview, active]);
 
     useLayoutEffect(() => {
         if (!data && !active) return;
         const saved = data?.appearance ?? "desktop";
-        document.documentElement.dataset.appearance = active ?? saved;
+        document.documentElement.dataset.appearance = appearance ?? saved;
         // Only cache the public setting. Previewing never changes another tab.
         if (data) {
             try {
                 localStorage.setItem("vpanel-appearance", saved);
+                if (data.theme_id)
+                    localStorage.setItem("vpanel-theme", data.theme_id);
+                else localStorage.removeItem("vpanel-theme");
             } catch {
                 // Storage can be unavailable in private browsing.
             }
         }
-    }, [data, active]);
+    }, [data, active, appearance]);
 
     useEffect(() => {
         if (data) document.title = data.panel_name;
@@ -70,8 +106,15 @@ export function PanelConfigProvider({ children }: { children: ReactNode }) {
     }, [refresh]);
 
     return (
-        <Config.Provider value={{ ...config, preview: active, setPreview }}>
-            {(active ?? data?.appearance) === "cloud" && <CloudLighting />}
+        <Config.Provider
+            value={{ ...config, preview: active, safeTheme, setPreview }}
+        >
+            <ThemeStyles
+                id={safeTheme ? null : themeId}
+                preview={!!active?.theme}
+                onFailure={setPreview}
+            />
+            {appearance === "cloud" && <CloudLighting />}
             {children}
         </Config.Provider>
     );

@@ -227,7 +227,7 @@ function FileBrowser({
         }
     }
     return (
-        <section className="guest-stack file-manager">
+        <section data-vp="file-manager" className="guest-stack file-manager">
             <div className="guest-bar file-tools">
                 <div className="guest-tools">
                     {apps.length > 0 && (

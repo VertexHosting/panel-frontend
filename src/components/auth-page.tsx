@@ -80,11 +80,12 @@ export function AuthPage() {
     }, [loading, user, access, path, router]);
     if (!spec) return <ErrorNotice message="Page not found" />;
     return (
-        <main className="auth-layout">
-            <div className="auth-window">
+        <main data-vp="auth" className="auth-layout">
+            <div data-vp="auth-window" className="auth-window">
                 <div className="auth-identity">
                     <Image
                         src={vertexIcon}
+                        data-vp="auth-logo"
                         className="auth-symbol"
                         width={104}
                         height={104}
@@ -93,7 +94,11 @@ export function AuthPage() {
                     />
                     <strong>{config.data?.panel_name ?? "vPanel"}</strong>
                 </div>
-                <section className="auth-panel" aria-labelledby="auth-heading">
+                <section
+                    data-vp="auth-panel"
+                    className="auth-panel"
+                    aria-labelledby="auth-heading"
+                >
                     <h1 id="auth-heading">{spec.title}</h1>
                     {path === "/register" &&
                     !config.data?.registration_enabled ? (

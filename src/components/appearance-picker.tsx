@@ -18,7 +18,12 @@ function usePreview() {
     const current = data?.appearance ?? "desktop";
 
     function change(next: Appearance | null) {
-        const update = () => setPreview(next === current ? null : next);
+        const update = () =>
+            setPreview(
+                next && (next !== current || data?.theme_id)
+                    ? { appearance: next }
+                    : null,
+            );
         if (
             !document.startViewTransition ||
             document.documentElement.dataset.reduceMotion === "true" ||
@@ -37,7 +42,7 @@ function AppearanceChoices({
     onChange,
     compact = false,
 }: {
-    value: Appearance;
+    value: Appearance | null;
     onChange: (choice: Appearance) => void;
     compact?: boolean;
 }) {
@@ -82,6 +87,7 @@ export function PresetAppearance({ initial }: { initial: Appearance }) {
 
 export function AppearancePreview({ edit }: { edit?: () => void }) {
     const { current, preview, change } = usePreview();
+    const { data } = usePanelConfig();
     return (
         <section className="surface-panel look-panel">
             <div className="admin-line">
@@ -98,7 +104,14 @@ export function AppearancePreview({ edit }: { edit?: () => void }) {
                     </Button>
                 )}
             </div>
-            <AppearanceChoices value={preview ?? current} onChange={change} />
+            <AppearanceChoices
+                value={
+                    preview?.theme || (!preview && data?.theme_id)
+                        ? null
+                        : (preview?.appearance ?? current)
+                }
+                onChange={change}
+            />
         </section>
     );
 }
@@ -111,17 +124,21 @@ export function PreviewBar() {
         <aside className="look-bar" aria-label="Appearance preview">
             <Palette size={16} />
             <span>Preview</span>
-            <select
-                aria-label="Preview appearance"
-                value={preview}
-                onChange={(e) => change(e.target.value as Appearance)}
-            >
-                {choices.map((key) => (
-                    <option key={key} value={key}>
-                        {appearances[key].name}
-                    </option>
-                ))}
-            </select>
+            {preview.theme ? (
+                <strong>{preview.theme.name}</strong>
+            ) : (
+                <select
+                    aria-label="Preview appearance"
+                    value={preview.appearance}
+                    onChange={(e) => change(e.target.value as Appearance)}
+                >
+                    {choices.map((key) => (
+                        <option key={key} value={key}>
+                            {appearances[key].name}
+                        </option>
+                    ))}
+                </select>
+            )}
             {path !== "/admin/config" && (
                 <Link href="/admin/config">Panel config</Link>
             )}

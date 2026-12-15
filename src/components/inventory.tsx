@@ -681,6 +681,7 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                                 )
                                 .map((item) => (
                                     <Link
+                                        data-vp="inventory-row"
                                         className="resource-row"
                                         key={item.id}
                                         href={`/admin/${kind}/${item.id}`}

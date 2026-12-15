@@ -168,7 +168,7 @@ export function AllocationRow({
 }) {
     const { name, display_name, port, state } = item;
     return (
-        <article className="guest-allocation">
+        <article data-vp="allocation" className="guest-allocation">
             <div className="allocation-identity">
                 <strong>{display_name ?? name}</strong>
                 <small data-applied={state === "applied"}>

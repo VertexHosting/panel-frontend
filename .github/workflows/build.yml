@@ -1,0 +1,81 @@
+name: Build vPanel frontend
+
+on:
+    push:
+        branches: [main]
+        tags: ["v*"]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        name: Linux ${{ matrix.arch }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - arch: amd64
+                      runner: ubuntu-24.04
+                    - arch: arm64
+                      runner: ubuntu-24.04-arm
+        runs-on: ${{ matrix.runner }}
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+            - name: Build standalone frontend
+              env:
+                  NEXT_TELEMETRY_DISABLED: "1"
+                  NEXT_PUBLIC_API_URL: ""
+                  VPANEL_STANDALONE: "1"
+              run: |
+                  npm ci
+                  npm run build
+            - name: Package server, assets and Node.js
+              run: |
+                  mv .next/standalone web
+                  cp -R .next/static web/.next/static
+                  if [[ -d public ]]; then cp -R public web/public; fi
+                  node=$(command -v node)
+                  install -m 0755 "$node" web/node
+                  cp "$(dirname "$node")/../LICENSE" web/NODE-LICENSE
+                  web/node --check web/server.js
+                  mkdir dist
+                  archive="vpanel-web-linux-${{ matrix.arch }}.tar.gz"
+                  tar -czf "dist/$archive" web
+                  cd dist
+                  sha256sum "$archive" > "$archive.sha256"
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+              with:
+                  name: vpanel-web-linux-${{ matrix.arch }}
+                  path: dist/*
+                  if-no-files-found: error
+                  retention-days: 7
+
+    release:
+        needs: build
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+              with:
+                  pattern: vpanel-web-linux-*
+                  merge-multiple: true
+                  path: dist
+            - name: Publish both architectures
+              env:
+                  TAG: ${{ github.ref_name }}
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+                  gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+                      --title "vPanel frontend $TAG" --notes "Standalone Linux frontend with Node.js." dist/*

@@ -4,6 +4,12 @@ Next.js, TypeScript and shadcn/ui. Run `npm install`, then `npm run dev` on port
 
 Copy `.env.example` to `.env.local` to set NEXT_PUBLIC_API_URL. Configure the API's FRONTEND_URL with the exact frontend origin. Sessions use HttpOnly cookies; production frontend and API must use HTTPS on the same site.
 
+## Linux installation
+
+Use the [vPanel installer](https://github.com/VertexHosting/panel-api/blob/main/docs/install.md) from the API repository to install both services. The packaged frontend runs on `127.0.0.1:3000` and uses the panel's own origin for `/v1` requests.
+
+The Linux workflow sets `VPANEL_STANDALONE=1` and an empty `NEXT_PUBLIC_API_URL` at build time. It packages the standalone server, static assets and Node.js for amd64 and arm64. Push a matching `vMAJOR.MINOR.PATCH` tag here before publishing the API release.
+
 ## Structure
 
 - `src/app/(panel)/page.tsx`: customer workspace

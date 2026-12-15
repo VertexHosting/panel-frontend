@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Box, Monitor, Plus, ChevronRight } from "lucide-react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { api, type VNode } from "@/lib/api";
 import { useData } from "@/lib/data";
 import {
@@ -21,6 +21,7 @@ import { Input } from "../ui/input";
 import { NativeSelect } from "../ui/native-select";
 import type { SavedBlueprint } from "../blueprint-library";
 import { BlueprintInput, useBlueprint } from "./blueprint";
+import { canFavorite, FavoriteButton } from "./favorite";
 import { Form, Limits, Text, Toggle } from "./forms";
 import { CreationNetworking, creationNetwork } from "./network";
 import "./instances.css";
@@ -129,13 +130,12 @@ export function InstanceList({
                     )}
                     <div className="guest-list instance-list">
                         {filtered.map((i) => (
-                            <Link
+                            <motion.div
                                 key={i.id}
-                                href={
-                                    (admin ? "/admin" : "") +
-                                    "/instances/" +
-                                    i.id
-                                }
+                                layout="position"
+                                transition={{
+                                    layout: { duration: 0.22, ease: "easeOut" },
+                                }}
                                 className="guest-item"
                                 data-kind={i.kind}
                                 data-maintenance={i.maintenance}
@@ -148,7 +148,16 @@ export function InstanceList({
                                     )}
                                 </span>
                                 <span>
-                                    <strong>{i.name}</strong>
+                                    <Link
+                                        className="instance-link"
+                                        href={
+                                            (admin ? "/admin" : "") +
+                                            "/instances/" +
+                                            i.id
+                                        }
+                                    >
+                                        <strong>{i.name}</strong>
+                                    </Link>
                                     <small>
                                         {[
                                             i.kind === "virtual-machine"
@@ -166,8 +175,15 @@ export function InstanceList({
                                     </small>
                                 </span>
                                 {i.admin && <small>{assignedTo(i)}</small>}
-                                <ChevronRight size={16} />
-                            </Link>
+                                {canFavorite(i) ? (
+                                    <FavoriteButton
+                                        instance={i}
+                                        onSaved={list.refresh}
+                                    />
+                                ) : (
+                                    <ChevronRight size={16} />
+                                )}
+                            </motion.div>
                         ))}
                     </div>
                 </>

@@ -16,6 +16,7 @@ import {
     PackageOpen,
     type LucideIcon,
 } from "lucide-react";
+import { canFavorite, FavoriteButton } from "./favorite";
 import { PowerButtons } from "./power-buttons";
 import { usePower } from "./power";
 import { Assignment, MoveInstance } from "./assignment";
@@ -180,6 +181,13 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                 <div className="instance-identity">
                     <div className="guest-tools">
                         <h1>{row.name}</h1>
+                        {canFavorite(row) && (
+                            <FavoriteButton
+                                key={row.id}
+                                instance={row}
+                                onSaved={info.refresh}
+                            />
+                        )}
                         {canSwitch && (
                             <Link
                                 className="instance-view-link"

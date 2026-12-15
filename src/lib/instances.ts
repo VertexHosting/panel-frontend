@@ -8,6 +8,7 @@ export type Instance = {
     name: string;
     kind: string | null;
     maintenance: boolean;
+    is_favorite: boolean;
     workspace_id: string | null;
     workspace_name: string | null;
     permissions: string | null;

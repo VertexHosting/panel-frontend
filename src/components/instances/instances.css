@@ -113,6 +113,31 @@
     border-radius: 12px;
     transition: background 0.17s;
 }
+.instance-list .guest-item {
+    position: relative;
+}
+.instance-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.instance-favorite {
+    position: relative;
+    z-index: 1;
+}
+.guest .instance-favorite[aria-pressed="true"] {
+    color: #ffc35c;
+}
+.instance-favorite svg {
+    transition: transform 0.2s var(--ease);
+}
+.instance-favorite:active svg {
+    transform: scale(0.82);
+}
+[data-appearance="cloud"] .instance-list .instance-favorite {
+    position: absolute;
+    inset: 12px 12px auto auto;
+}
 .guest-item > span:nth-child(2) {
     flex: 1;
 }

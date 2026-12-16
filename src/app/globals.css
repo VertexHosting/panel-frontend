@@ -1416,6 +1416,8 @@ form > button:last-child {
     scrollbar-width: thin;
 }
 .permission-row {
+    /* Keep Radix's hidden checkbox input anchored to its row inside the list. */
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -1435,12 +1437,6 @@ form > button:last-child {
     font-size: 11px;
     color: var(--subtle);
     line-height: 1.7;
-}
-.member-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13px;
 }
 .command-footer {
     display: flex;
@@ -2402,18 +2398,83 @@ h1[tabindex="-1"]:focus-visible {
     font-size: 14px;
     margin-bottom: 14px;
 }
+.role-member-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.role-member-toolbar [data-member-field] {
+    flex: 1;
+}
+.role-member-list {
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    max-height: min(420px, 45svh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 4px;
+    scrollbar-width: thin;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+.role-member-empty {
+    margin: 0;
+    padding: 24px 8px;
+    text-align: center;
+    font-size: 13px;
+}
+.role-members .pagination {
+    margin-top: 12px;
+    font-size: 12px;
+}
+.role-members .pagination span {
+    margin-right: auto;
+}
+.member-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 4px;
+}
+.member-row + .member-row {
+    border-top: 1px solid var(--line);
+}
 .member-profile-card {
     flex: 1;
     min-width: 0;
     height: auto;
-    padding: 12px;
-    display: flex;
+    padding: 9px 10px;
     justify-content: flex-start;
     gap: 12px;
+    border: 0;
+    border-radius: 10px;
     background: transparent;
+    color: var(--ink);
     box-shadow: none;
     text-align: left;
-    border-radius: 12px;
+}
+.member-profile-card:is(:hover, [data-state="open"]) {
+    background: var(--hover);
+    box-shadow: none;
+}
+.member-profile-card > span:nth-child(2) {
+    min-width: 0;
+    gap: 2px;
+}
+.member-profile-card :is(strong, small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.member-profile-card > svg:last-child {
+    color: var(--subtle);
+}
+.role-member-remove:is(:hover, :focus-visible) {
+    color: #f3a2b1;
+    background: color-mix(in srgb, var(--danger) 16%, transparent);
 }
 .member-avatar {
     width: 40px;
@@ -2430,7 +2491,16 @@ h1[tabindex="-1"]:focus-visible {
     display: flex;
     align-items: center;
     gap: 14px;
-    margin-bottom: 24px;
+    overflow-wrap: anywhere;
+}
+.member-assignment-date {
+    margin: 14px 0 0;
+    font-size: 12px;
+}
+.member-assignment-date + section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
 }
 .member-profile-heading p {
     margin: 4px 0 0;
@@ -2456,7 +2526,7 @@ h1[tabindex="-1"]:focus-visible {
     padding: 20px;
     border: 1px solid var(--line-strong);
     border-radius: 18px;
-    background: #29292d;
+    background: var(--raised);
     box-shadow: 0 16px 48px #0007;
     transform-origin: var(--radix-popover-content-transform-origin);
 }

@@ -15,8 +15,9 @@ import {
     ChevronRight,
     GripVertical,
     LockKeyhole,
+    UserMinus,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, displayName } from "@/lib/api";
 import {
     MemberPicker,
     MemberSearchInput,
@@ -42,6 +43,12 @@ type Role = {
     position: number;
     kind: string;
     permissions: string;
+};
+type RoleMember = {
+    user_id: string;
+    username: string;
+    name: string;
+    assigned_at: string;
 };
 type Permission = {
     bit: number;
@@ -509,14 +516,20 @@ function RoleDetails({
     const canMetadata = role.kind === "custom" && lower && allowed(access, 18);
     const canViewMembers = allowed(access, 24);
     const canAssign = lower && allowed(access, 22);
+    const canRemove = lower && allowed(access, 23);
     const picking = canAssign && (!canViewMembers || assigning);
     const params = new URLSearchParams({ limit: "50" });
     if (memberCursor) params.set("before", memberCursor);
     if (query) params.set("q", query);
     const members = useData<{
-        members: { user_id: string; username: string; name: string }[];
+        members: RoleMember[];
         next_cursor: string | null;
-    }>(canViewMembers ? "/roles/" + role.id + "/members?" + params : null);
+    }>(
+        canViewMembers && role.kind !== "everyone"
+            ? "/roles/" + role.id + "/members?" + params
+            : null,
+    );
+    const nextCursor = members.data?.next_cursor;
     const [confirm, setConfirm] = useState<{
         id: string;
         name: string;
@@ -804,175 +817,149 @@ function RoleDetails({
                     </div>
                 </form>
                 {role.kind !== "everyone" && (
-                    <Tabs.Content value="members">
-                        <div className="section-heading">
-                            <h3>{picking ? "Assign member" : "Members"}</h3>
-                            {canAssign && canViewMembers && (
-                                <Button
-                                    type="button"
-                                    className="secondary"
-                                    onClick={() => setAssigning(!assigning)}
-                                >
-                                    {picking ? (
-                                        "Back to members"
-                                    ) : (
-                                        <>
-                                            <Plus /> Assign member
-                                        </>
-                                    )}
-                                </Button>
-                            )}
-                        </div>
+                    <Tabs.Content value="members" className="role-members">
                         {picking ? (
-                            <MemberPicker
-                                key={pickerVersion}
-                                action="Assign"
-                                roleId={canViewMembers ? role.id : undefined}
-                                status={(item) =>
-                                    "assigned" in item && item.assigned
-                                        ? "Assigned"
-                                        : undefined
-                                }
-                                onSelect={(item) => {
-                                    if ("username" in item)
-                                        setConfirm({
-                                            id: item.id,
-                                            name: memberLabel(item),
-                                            remove: false,
-                                        });
-                                }}
-                            />
-                        ) : (
-                            canViewMembers && (
-                                <section className="content-section">
+                            <>
+                                <div className="role-member-toolbar">
+                                    <h3>Assign member</h3>
+                                    {canViewMembers && (
+                                        <Button
+                                            type="button"
+                                            className="text-button"
+                                            onClick={() => setAssigning(false)}
+                                        >
+                                            Back to members
+                                        </Button>
+                                    )}
+                                </div>
+                                <MemberPicker
+                                    key={pickerVersion}
+                                    action="Assign"
+                                    roleId={
+                                        canViewMembers ? role.id : undefined
+                                    }
+                                    status={(item) =>
+                                        "assigned" in item && item.assigned
+                                            ? "Assigned"
+                                            : undefined
+                                    }
+                                    onSelect={(item) => {
+                                        if ("username" in item)
+                                            setConfirm({
+                                                id: item.id,
+                                                name: memberLabel(item),
+                                                remove: false,
+                                            });
+                                    }}
+                                />
+                            </>
+                        ) : canViewMembers ? (
+                            <>
+                                <div className="role-member-toolbar">
                                     <MemberSearchInput
-                                        aria-label="Search role members"
-                                        placeholder="Search by name or username"
+                                        aria-label="Search role members by name or username"
+                                        placeholder="Search members"
                                         value={search}
                                         onChange={setSearch}
                                         busy={
                                             members.loading ||
+                                            members.refreshing ||
                                             search.trim() !== query
                                         }
                                     />
-                                    {members.loading ? (
-                                        <Skeleton />
-                                    ) : members.error ? (
-                                        <ErrorNotice message={members.error} />
-                                    ) : members.data?.members.length ? (
-                                        members.data.members.map((member) => (
-                                            <div
-                                                className="member-row"
+                                    {canAssign && (
+                                        <Button
+                                            type="button"
+                                            className="secondary"
+                                            aria-label="Assign member"
+                                            onClick={() => setAssigning(true)}
+                                        >
+                                            <Plus /> Assign
+                                        </Button>
+                                    )}
+                                </div>
+                                {members.loading ? (
+                                    <Skeleton />
+                                ) : members.error ? (
+                                    <ErrorNotice
+                                        message={members.error}
+                                        retry={members.refresh}
+                                    />
+                                ) : members.data?.members.length ? (
+                                    <ul
+                                        className="role-member-list"
+                                        aria-label="Role members"
+                                    >
+                                        {members.data.members.map((member) => (
+                                            <RoleMemberRow
                                                 key={member.user_id}
-                                            >
-                                                <Popover.Root>
-                                                    <Popover.Trigger asChild>
-                                                        <Button className="member-profile-card">
-                                                            <span className="member-avatar">
-                                                                {initials(
-                                                                    member.name,
-                                                                    member.username,
-                                                                )}
-                                                            </span>
-                                                            <span>
-                                                                <strong>
-                                                                    {member.name ||
-                                                                        member.username}
-                                                                </strong>
-                                                                <small>
-                                                                    @
-                                                                    {
-                                                                        member.username
-                                                                    }
-                                                                </small>
-                                                            </span>
-                                                            <ChevronRight
-                                                                size={15}
-                                                            />
-                                                        </Button>
-                                                    </Popover.Trigger>
-                                                    <Popover.Portal>
-                                                        <Popover.Content
-                                                            className="member-profile-popover"
-                                                            side="right"
-                                                            align="start"
-                                                            sideOffset={10}
-                                                            collisionPadding={
-                                                                16
-                                                            }
-                                                            aria-label={`Profile for ${member.username}`}
-                                                        >
-                                                            <MemberProfile
-                                                                member={member}
-                                                            />
-                                                        </Popover.Content>
-                                                    </Popover.Portal>
-                                                </Popover.Root>
-                                                {lower &&
-                                                    allowed(access, 23) && (
-                                                        <Button
-                                                            className="text-button destructive"
-                                                            onClick={() =>
-                                                                setConfirm({
-                                                                    id: member.user_id,
-                                                                    name: memberLabel(
-                                                                        member,
-                                                                    ),
-                                                                    remove: true,
-                                                                })
-                                                            }
-                                                        >
-                                                            Remove role
-                                                        </Button>
-                                                    )}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <p className="muted">
-                                            {query
-                                                ? "No members match this search."
-                                                : "No assigned members."}
-                                        </p>
-                                    )}
-                                    {(memberCursors.length > 0 ||
-                                        members.data?.next_cursor) && (
-                                        <div className="pagination">
-                                            {memberCursors.length > 0 && (
-                                                <Button
-                                                    className="secondary"
-                                                    onClick={() =>
-                                                        setMemberCursors(
-                                                            (old) =>
-                                                                old.slice(
-                                                                    0,
-                                                                    -1,
-                                                                ),
-                                                        )
-                                                    }
-                                                >
-                                                    Previous
-                                                </Button>
-                                            )}
-                                            {members.data?.next_cursor && (
-                                                <Button
-                                                    className="secondary"
-                                                    onClick={() =>
-                                                        setMemberCursors(
-                                                            (old) => [
-                                                                ...old,
-                                                                members.data!
-                                                                    .next_cursor!,
-                                                            ],
-                                                        )
-                                                    }
-                                                >
-                                                    Next members
-                                                </Button>
-                                            )}
-                                        </div>
-                                    )}
-                                </section>
-                            )
+                                                member={member}
+                                                onRemove={
+                                                    canRemove
+                                                        ? () =>
+                                                              setConfirm({
+                                                                  id: member.user_id,
+                                                                  name: memberLabel(
+                                                                      member,
+                                                                  ),
+                                                                  remove: true,
+                                                              })
+                                                        : undefined
+                                                }
+                                            />
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p
+                                        className="role-member-empty muted"
+                                        role="status"
+                                    >
+                                        {query
+                                            ? "No members match this search."
+                                            : "No members assigned yet."}
+                                    </p>
+                                )}
+                                {(memberCursors.length > 0 || nextCursor) && (
+                                    <div className="pagination">
+                                        <span className="muted">
+                                            Page {memberCursors.length + 1}
+                                        </span>
+                                        <Button
+                                            className="secondary"
+                                            disabled={
+                                                !memberCursors.length ||
+                                                members.loading
+                                            }
+                                            onClick={() =>
+                                                setMemberCursors((old) =>
+                                                    old.slice(0, -1),
+                                                )
+                                            }
+                                        >
+                                            Previous
+                                        </Button>
+                                        <Button
+                                            className="secondary"
+                                            disabled={
+                                                !nextCursor || members.loading
+                                            }
+                                            onClick={() => {
+                                                if (nextCursor)
+                                                    setMemberCursors((old) => [
+                                                        ...old,
+                                                        nextCursor,
+                                                    ]);
+                                            }}
+                                        >
+                                            Next
+                                        </Button>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <p className="muted">
+                                You don’t have permission to view members.
+                            </p>
                         )}
                     </Tabs.Content>
                 )}
@@ -1050,11 +1037,68 @@ function RoleDetails({
     );
 }
 
-function MemberProfile({
+function RoleMemberRow({
     member,
+    onRemove,
 }: {
-    member: { user_id: string; username: string; name: string };
+    member: RoleMember;
+    onRemove?: () => void;
 }) {
+    const label = memberLabel(member);
+    return (
+        <li className="member-row">
+            <Popover.Root>
+                <Popover.Trigger asChild>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        className="member-profile-card"
+                        aria-label={`View profile for ${label}`}
+                    >
+                        <span className="member-avatar" aria-hidden>
+                            {initials(member.name, member.username)}
+                        </span>
+                        <span>
+                            <strong>
+                                {displayName(member.name, member.username)}
+                            </strong>
+                            {member.name && <small>@{member.username}</small>}
+                        </span>
+                        <ChevronRight size={15} aria-hidden />
+                    </Button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                    <Popover.Content
+                        className="member-profile-popover"
+                        side="right"
+                        align="start"
+                        sideOffset={10}
+                        collisionPadding={16}
+                        hideWhenDetached
+                        aria-label={`Profile for ${label}`}
+                    >
+                        <MemberProfile member={member} />
+                    </Popover.Content>
+                </Popover.Portal>
+            </Popover.Root>
+            {onRemove && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="icon-button role-member-remove"
+                    aria-label={`Remove role from ${label}`}
+                    title="Remove role"
+                    onClick={onRemove}
+                >
+                    <UserMinus size={16} />
+                </Button>
+            )}
+        </li>
+    );
+}
+
+function MemberProfile({ member }: { member: RoleMember }) {
     const { access } = useAuth();
     const roles = useData<Role[]>(
         allowed(access, 32) ? `/users/${member.user_id}/roles` : null,
@@ -1066,10 +1110,16 @@ function MemberProfile({
                     {initials(member.name, member.username)}
                 </span>
                 <div>
-                    <strong>{member.name || member.username}</strong>
-                    <p className="muted">@{member.username}</p>
+                    <strong>{displayName(member.name, member.username)}</strong>
+                    {member.name && <p className="muted">@{member.username}</p>}
                 </div>
             </div>
+            <p className="member-assignment-date muted">
+                Role assigned{" "}
+                <time dateTime={member.assigned_at}>
+                    {date(member.assigned_at)}
+                </time>
+            </p>
             {allowed(access, 32) && (
                 <section>
                     <h3>Roles</h3>

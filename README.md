@@ -1,5 +1,11 @@
 # vPanel
 
+[Join the Vertex Discord](https://discord.gg/F3jstWeYyK)
+
+> **Source available for inspection only.** Under the [license](LICENSE),
+> you need the licensor's prior written permission to build, run, modify or
+> redistribute this project. Commercial use requires a separate written agreement.
+
 Next.js, TypeScript and shadcn/ui. Run `npm install`, then `npm run dev` on port 3000. Use `npm run build` and `npm start` for production.
 
 Copy `.env.example` to `.env.local` to set NEXT_PUBLIC_API_URL. Configure the API's FRONTEND_URL with the exact frontend origin. Sessions use HttpOnly cookies; production frontend and API must use HTTPS on the same site.

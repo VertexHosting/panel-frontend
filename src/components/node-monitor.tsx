@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { RefreshCw, Pause, Play, Download } from "lucide-react";
 import { Tabs } from "radix-ui";
+import { MotionTabList, NavigationIndicator } from "./navigation-indicator";
 import { allowed, useAuth } from "@/lib/auth";
 import {
     bytes,
@@ -256,6 +257,7 @@ function exportReport(id: string, report: Report) {
 
 export function NodeMonitor({ id }: { id: string }) {
     const { access } = useAuth();
+    const indicatorId = useId();
     const report = allowed(access, 88);
     const tabs = [
         {
@@ -333,13 +335,23 @@ export function NodeMonitor({ id }: { id: string }) {
             onValueChange={setSelected}
         >
             <div className="node-toolbar">
-                <Tabs.List aria-label="Monitoring">
+                <MotionTabList
+                    layoutScroll
+                    className="sliding-tabs"
+                    aria-label="Monitoring"
+                >
                     {tabs.map((item) => (
                         <Tabs.Trigger key={item.key} value={item.key}>
+                            {tab === item.key && (
+                                <NavigationIndicator
+                                    layoutId={indicatorId}
+                                    className="tab-indicator"
+                                />
+                            )}
                             {item.label}
                         </Tabs.Trigger>
                     ))}
-                </Tabs.List>
+                </MotionTabList>
                 <div>
                     {tab === "host" && report && host.data && (
                         <Button

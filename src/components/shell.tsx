@@ -24,7 +24,7 @@ import {
     CommandItem,
     CommandShortcut,
 } from "./ui/command";
-import { motion, useReducedMotion } from "motion/react";
+import { NavigationIndicator } from "./navigation-indicator";
 import {
     ArrowLeft,
     BookOpen,
@@ -332,17 +332,10 @@ function WorkspaceShortcuts() {
 }
 
 function SectionIndicator() {
-    const reduced = useReducedMotion();
     return (
-        <motion.span
-            aria-hidden
+        <NavigationIndicator
             layoutId="section-indicator"
             className="section-indicator"
-            transition={
-                reduced
-                    ? { duration: 0 }
-                    : { type: "spring", stiffness: 440, damping: 37 }
-            }
         />
     );
 }

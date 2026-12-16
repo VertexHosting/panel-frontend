@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence } from "motion/react";
 import { Tabs } from "radix-ui";
+import { MotionTabList, NavigationIndicator } from "../navigation-indicator";
 import {
     ArrowLeftRight,
     Ellipsis,
@@ -89,6 +90,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const info = useTelemetry<Instance>(base, 15000, true);
     const can = useInstanceAccess(admin, info.data?.permissions);
     const [advanced, setAdvanced] = useAdvanced();
+    const indicatorId = useId();
     const [selected, setSelected] = useState("Overview");
     const [dialog, setDialog] = useState("");
     const { access } = useAuth();
@@ -316,14 +318,21 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                         value={tab}
                         onValueChange={setSelected}
                     >
-                        <Tabs.List
-                            className="guest-tabs"
+                        <MotionTabList
+                            layoutScroll
+                            className="guest-tabs sliding-tabs"
                             aria-label="Instance sections"
                         >
                             {tabs.map((name) => {
                                 const Icon = tabIcons[name];
                                 return (
                                     <Tabs.Trigger key={name} value={name}>
+                                        {tab === name && (
+                                            <NavigationIndicator
+                                                layoutId={indicatorId}
+                                                className="tab-indicator"
+                                            />
+                                        )}
                                         <Icon size={16} />
                                         {name === "Console"
                                             ? "Shell & logs"
@@ -331,7 +340,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                     </Tabs.Trigger>
                                 );
                             })}
-                        </Tabs.List>
+                        </MotionTabList>
                         <Tabs.Content
                             value="Overview"
                             className="guest-stack guest-overview"

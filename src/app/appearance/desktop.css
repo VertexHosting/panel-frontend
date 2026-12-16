@@ -1,3 +1,7 @@
+.tab-indicator {
+    display: none;
+}
+
 /* Desktop uses a compact toolbar and an inset, collapsible source list. */
 html[data-appearance="desktop"] {
     --canvas: #17171a;
@@ -138,12 +142,34 @@ html[data-appearance="desktop"] {
     & .guest-tabs button::after {
         display: none;
     }
-    & .guest-tabs button:hover {
+    & .guest-tabs button:not([data-state="active"]):hover {
         background: #ffffff08;
     }
     & :is(.guest-tabs button, .node-toolbar [role="tab"])[data-state="active"] {
-        background: #ffffff22;
         color: white;
+    }
+    & .sliding-tabs {
+        isolation: isolate;
+    }
+    & .sliding-tabs [role="tab"] {
+        position: relative;
+        transition: color 0.18s;
+    }
+    & .sliding-tabs [role="tab"][data-state="active"] {
+        background: transparent;
+        box-shadow: none;
+    }
+    & .tab-indicator {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+    }
+    & .guest-tabs:not(.sliding-tabs) button[data-state="active"],
+    & .tab-indicator {
+        background: #ffffff22;
         box-shadow:
             inset 0 1px #ffffff1a,
             0 1px 4px #0004;

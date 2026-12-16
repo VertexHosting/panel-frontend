@@ -59,10 +59,17 @@ function AppearanceChoices({
                         onChange={() => onChange(key)}
                     />
                     <span className="look-sample" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                        <span />
+                        <span className="look-tile" />
+                        <span className="look-tile" />
+                        <span className="look-tile" />
+                        <span className="look-tile" />
+                        {key !== "studio" && (
+                            <span className="look-sample-nav">
+                                <span />
+                                <span />
+                                <span />
+                            </span>
+                        )}
                     </span>
                     <span className="look-name">
                         {appearances[key].name}

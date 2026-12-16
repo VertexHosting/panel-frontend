@@ -49,6 +49,7 @@
 .look-sample {
     position: relative;
     display: grid;
+    overflow: hidden;
     padding: 17% 8% 7% 32%;
     grid-template-columns: repeat(2, 1fr);
     gap: 8%;
@@ -75,46 +76,55 @@
     outline: 2px solid white;
     outline-offset: 6px;
 }
-.look-sample::before,
-.look-sample::after,
-.look-sample span::before {
+[data-look="desktop"] .look-sample::before,
+[data-look="studio"] .look-sample::before {
     content: "";
     position: absolute;
-    border-radius: 6px;
-}
-.look-sample::before {
     inset: 0 0 auto;
     height: 12%;
     background: #ffffff0a;
 }
-.look-sample::after {
+.look-sample-nav {
+    position: absolute;
+    display: grid;
+}
+.look-sample-nav > span {
+    border-radius: 999px;
+}
+[data-look="desktop"] .look-sample-nav {
     inset: 20% auto auto 4%;
     width: 17%;
-    height: 6%;
-    background: #758dff;
-    box-shadow:
-        0 0.8em #ffffff29,
-        0 1.6em #ffffff29;
+    height: 26%;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 16%;
 }
-.look-sample span {
+[data-look="desktop"] .look-sample-nav > span {
+    background: #ffffff29;
+}
+[data-look="desktop"] .look-sample-nav > span:first-child {
+    background: #758dff;
+}
+.look-tile {
     position: relative;
     border-radius: 6px;
     background: #ffffff12;
 }
-.look-sample span::before {
+.look-tile::before {
+    content: "";
+    position: absolute;
     inset: 22% auto auto 12%;
     width: 18%;
     aspect-ratio: 1;
     border-radius: 28%;
     background: #778aff;
 }
-.look-sample span:nth-child(2)::before {
+.look-tile:nth-child(2)::before {
     background: #bd7bfe;
 }
-.look-sample span:nth-child(3)::before {
+.look-tile:nth-child(3)::before {
     background: #39c1b6;
 }
-.look-sample span:nth-child(4)::before {
+.look-tile:nth-child(4)::before {
     background: #ffa266;
 }
 [data-look="cloud"] .look-sample {
@@ -122,22 +132,40 @@
     padding: 13% 14% 6%;
     gap: 9%;
 }
-[data-look="cloud"] .look-sample span {
+[data-look="cloud"] .look-tile {
     background: #ffffff10;
     border-radius: 7px;
     box-shadow:
         inset 0 1px 1px #ffffff20,
         0 2px 6px #03092133;
 }
-[data-look="cloud"] .look-sample::after {
-    inset: 6% auto auto 30%;
-    width: 40%;
-    height: 11%;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #f9fbff72 34%, #ffffff22 34%);
+[data-look="cloud"] .look-sample-nav {
+    inset: 6% 29% auto;
+    height: 12%;
+    padding: 0.7%;
+    grid-template-columns: repeat(3, 1fr);
+    border-radius: 999px;
+    background: linear-gradient(#ffffff26, #ffffff15);
     box-shadow:
-        inset 0 1px 1px #ffffff60,
+        inset 0 1px 1px #ffffff38,
         0 2px 6px #03092139;
+}
+[data-look="cloud"] .look-sample-nav > span {
+    display: grid;
+    place-items: center;
+    color: #ffffff55;
+}
+[data-look="cloud"] .look-sample-nav > span:first-child {
+    background: #ffffff2b;
+    box-shadow: inset 0 1px 1px #ffffff30;
+    color: #ffffffd9;
+}
+[data-look="cloud"] .look-sample-nav > span::before {
+    content: "";
+    width: 58%;
+    height: 24%;
+    border-radius: 999px;
+    background: currentColor;
 }
 [data-look="studio"] .look-sample {
     padding: 24% 13% 7%;
@@ -145,18 +173,20 @@
     gap: 13%;
 }
 [data-look="studio"] .look-sample::after {
+    content: "";
+    position: absolute;
+    border-radius: 6px;
     width: 42%;
     height: 12%;
     inset: 21% auto auto 13%;
     background: white;
-    box-shadow: none;
 }
-[data-look="studio"] .look-sample span {
+[data-look="studio"] .look-tile {
     border-radius: 0;
     background: none;
     border-top: 1px solid #ffffff50;
 }
-[data-look="studio"] .look-sample span::before {
+[data-look="studio"] .look-tile::before {
     width: 62%;
     height: 22%;
     left: 0;
@@ -178,9 +208,8 @@
 }
 .preset-look .look-sample {
     border-radius: 9px;
-    font-size: 8px;
 }
-.preset-look .look-sample span {
+.preset-look .look-tile {
     border-radius: 3px;
 }
 /* Keep theme changes from re-centering a focused radio in the viewport. */
@@ -269,7 +298,6 @@ body:has(.look-panel, .look-bar) {
     }
     .look-panel .look-sample {
         grid-row: 1/3;
-        font-size: 7px;
     }
     .look-panel .look-name {
         align-self: end;
@@ -278,7 +306,7 @@ body:has(.look-panel, .look-bar) {
     .look-panel small {
         align-self: start;
     }
-    .look-panel .look-sample span {
+    .look-panel .look-tile {
         border-radius: 4px;
     }
     .preset-look .look-choices {

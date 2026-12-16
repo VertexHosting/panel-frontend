@@ -250,7 +250,7 @@ export function Applications({ base, can, advanced }: GuestContext) {
                 <section className="guest-card">
                     <div className="guest-bar">
                         <div>
-                            <h2>Guest agent</h2>
+                            <h2>vNode Agent</h2>
                             <small>
                                 {agent.data
                                     ? [
@@ -444,14 +444,14 @@ export function Applications({ base, can, advanced }: GuestContext) {
                         <Confirm
                             title={
                                 dialog.startsWith("agent/")
-                                    ? "Change guest agent?"
+                                    ? "Change vNode Agent?"
                                     : "Change " + config?.name + "?"
                             }
                             description={
                                 dialog === "delete"
                                     ? "Remove the stopped application’s configuration and service. Files will remain."
                                     : dialog.startsWith("agent/")
-                                      ? "This changes the installed guest agent. Removing it disables app management until reinstalled."
+                                      ? "vNode Agent is required to manage applications on this instance. Removing it disables those controls until you reinstall it."
                                       : dialog === "kill"
                                         ? "Immediately terminate the process. Unsaved data may be lost."
                                         : "Active clients may be disconnected."
@@ -585,7 +585,7 @@ function ApplicationForm({
             <small>
                 {initial
                     ? "Changes take effect on the next start."
-                    : "Requires systemd. vNode installs the agent if missing."}
+                    : "Requires systemd. vNode Agent installs automatically if missing."}
             </small>
         </Form>
     );

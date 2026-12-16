@@ -73,8 +73,8 @@ export const groups = [
             [129, "Manage applications"],
             [130, "Control processes"],
             [131, "Use application consoles"],
-            [126, "View agent health"],
-            [127, "Manage the guest agent"],
+            [126, "View vNode Agent health"],
+            [127, "Manage vNode Agent"],
         ],
     },
     {

@@ -455,32 +455,43 @@
     overscroll-behavior: contain;
 }
 .stream-command {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 9px;
     width: 100%;
     max-width: none;
-    padding: 5px 9px 5px 14px;
+    padding: 0 9px 0 0;
     margin: 0;
     border-top: 1px solid var(--line-strong);
     background: #ffffff04;
     color: var(--accent);
 }
-.stream-command input,
-.stream-command input:focus {
+.stream-command > svg {
+    position: absolute;
+    inset-inline-start: 14px;
+    pointer-events: none;
+}
+.stream-screen .stream-command input[data-slot="input"] {
     flex: 1;
     min-width: 0;
-    min-height: 36px;
+    min-height: 46px;
     margin: 0;
-    border: 0;
-    background: transparent;
     padding: 0;
+    padding-inline: 40px 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: var(--ink);
-    box-shadow: none;
-    outline: none;
     font:
         13px/1.6 ui-monospace,
         monospace;
+
+    /* The console frame already shows focus for the whole command bar. */
+    &,
+    &:focus {
+        box-shadow: none;
+        outline: none;
+    }
 }
 .stream-command button.icon-button {
     margin: 0;

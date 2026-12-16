@@ -205,6 +205,25 @@ html[data-appearance="desktop"] {
         ) {
         background-color: #0002;
     }
+    & .vertex-command [data-slot="command-input-wrapper"] {
+        position: relative;
+        padding: 0;
+        border: 0;
+    }
+    & .vertex-command [data-slot="command-input-wrapper"] > svg {
+        position: absolute;
+        inset-inline-start: 14px;
+        pointer-events: none;
+    }
+    & .vertex-command [data-slot="command-input"] {
+        min-width: 0;
+        padding-inline: 42px 14px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--control-radius);
+    }
+    & .vertex-command [data-slot="command-input"]:focus {
+        border-color: var(--focus);
+    }
 }
 @media (min-width: 1080px) {
     [data-appearance="desktop"] {

@@ -147,49 +147,57 @@ export function NetworkEditor({
                 onSubmit={submit}
                 autoComplete="off"
             >
-                {allocations && (
-                    <p className="muted">
-                        Use an IP configured on this host. Adding a range
-                        creates a port pool. Use IP aliases to display a
-                        different public address.
-                    </p>
-                )}
-                <fieldset disabled={busy || uncertain}>
-                    <Label>
-                        {allocations ? "Pool name" : "Name"}
-                        <Input
-                            required={!allocations}
-                            autoFocus={!item && !allocations}
-                            name="name"
-                            readOnly={!!item}
-                            defaultValue={item?.name ?? ""}
-                            maxLength={bridge ? 15 : 48}
-                            pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*"
-                            title="Start with a letter or digit. Letters, digits, hyphens and underscores are allowed."
-                            placeholder={
-                                allocations
-                                    ? "Automatic"
-                                    : bridge
-                                      ? "tenantbr0"
-                                      : kind === "ip-pools"
-                                        ? "guest-v6"
-                                        : "shared-tcp"
-                            }
-                        />
-                    </Label>
-                    {bridge ? (
-                        <BridgeFields
-                            item={item && "owned" in item ? item : undefined}
-                        />
-                    ) : (
-                        <PoolFields
-                            base={base}
-                            kind={kind}
-                            bridges={bridges}
-                            item={item && !("owned" in item) ? item : undefined}
-                        />
+                <div className="network-fields">
+                    {allocations && (
+                        <p className="muted">
+                            Use an IP configured on this host. Adding a range
+                            creates a port pool. Use IP aliases to display a
+                            different public address.
+                        </p>
                     )}
-                </fieldset>
+                    <fieldset disabled={busy || uncertain}>
+                        <Label>
+                            {allocations ? "Pool name" : "Name"}
+                            <Input
+                                required={!allocations}
+                                autoFocus={!item && !allocations}
+                                name="name"
+                                readOnly={!!item}
+                                defaultValue={item?.name ?? ""}
+                                maxLength={bridge ? 15 : 48}
+                                pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*"
+                                title="Start with a letter or digit. Letters, digits, hyphens and underscores are allowed."
+                                placeholder={
+                                    allocations
+                                        ? "Automatic"
+                                        : bridge
+                                          ? "tenantbr0"
+                                          : kind === "ip-pools"
+                                            ? "guest-v6"
+                                            : "shared-tcp"
+                                }
+                            />
+                        </Label>
+                        {bridge ? (
+                            <BridgeFields
+                                item={
+                                    item && "owned" in item ? item : undefined
+                                }
+                            />
+                        ) : (
+                            <PoolFields
+                                base={base}
+                                kind={kind}
+                                bridges={bridges}
+                                item={
+                                    item && !("owned" in item)
+                                        ? item
+                                        : undefined
+                                }
+                            />
+                        )}
+                    </fieldset>
+                </div>
                 {blocked && (
                     <p className="muted">
                         An active vNode bridge is required. Create a network

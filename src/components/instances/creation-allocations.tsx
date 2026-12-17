@@ -49,7 +49,7 @@ export function selectedPorts(data: FormData) {
         .getAll("allocation")
         .map((raw) => JSON.parse(String(raw)));
     if (!selected.length) return {};
-    if (selected.length > 64) throw new Error("Publish at most 64 ports.");
+    if (selected.length > 64) throw new Error("You can assign up to 64 ports.");
     const nic = String(data.get("interfaceName") ?? "eth0").trim();
     return { ports: selected.map((port) => ({ ...port, interface: nic })) };
 }
@@ -184,8 +184,8 @@ function Suggestions({
     return (
         <>
             <small>
-                Only ports you switch on will be published when you create the
-                instance.
+                Each port you assign forwards traffic to the guest port shown.
+                You can also assign ports later.
             </small>
             {rows.map(({ listener, id, chosen }, i) => {
                 const custom = i >= listeners.length;
@@ -288,7 +288,7 @@ function Suggestions({
                                         ))}
                                 </NativeSelect>
                                 <Label className="guest-toggle">
-                                    Publish on creation
+                                    Assign on creation
                                     <Switch
                                         checked={checked}
                                         disabled={!listener.port}

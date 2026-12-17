@@ -87,14 +87,32 @@
 .network-create .muted {
     margin-top: 16px;
 }
-.network-create .dialog-actions {
-    position: sticky;
-    bottom: -24px;
-    padding: 14px 0 22px;
-    background: #242427;
-    border-top: 1px solid var(--line);
-    margin: 18px 0 -22px;
-    z-index: 2;
+.network-fields > .muted {
+    margin: 0 0 16px;
+}
+.vertex-dialog .network-create > .dialog-actions {
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-strong);
+}
+@media (min-height: 480px) {
+    .vertex-dialog:has(> .network-create),
+    .network-create {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+    }
+    .network-create {
+        min-height: 0;
+    }
+    .network-fields {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        /* Leave room for keyboard focus rings inside the scroll area. */
+        margin: -6px -8px;
+        padding: 6px 8px;
+    }
 }
 @media (max-width: 560px) {
     .network-pair {

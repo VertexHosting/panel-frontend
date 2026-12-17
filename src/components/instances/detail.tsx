@@ -6,6 +6,7 @@ import { AnimatePresence } from "motion/react";
 import { Tabs } from "radix-ui";
 import { MotionTabList, NavigationIndicator } from "../navigation-indicator";
 import {
+    ArrowLeft,
     ArrowLeftRight,
     Ellipsis,
     FolderInput,
@@ -16,6 +17,8 @@ import {
     Terminal,
     PackageOpen,
     Pencil,
+    RefreshCw,
+    ServerCog,
     type LucideIcon,
 } from "lucide-react";
 import { canFavorite, FavoriteButton } from "./favorite";
@@ -55,6 +58,8 @@ import { Console } from "./console";
 import "../node-monitor.css";
 import "./instances.css";
 
+const instanceRefreshSeconds = 15;
+
 const tabIcons: Record<string, LucideIcon> = {
     Overview: LayoutDashboard,
     Applications: Blocks,
@@ -87,7 +92,11 @@ type Installation = {
 export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const base =
         (admin ? "/instances/" : "/me/instances/") + encodeURIComponent(id);
-    const info = useTelemetry<Instance>(base, 15000, true);
+    const info = useTelemetry<Instance>(
+        base,
+        instanceRefreshSeconds * 1000,
+        true,
+    );
     const can = useInstanceAccess(admin, info.data?.permissions);
     const [advanced, setAdvanced] = useAdvanced();
     const indicatorId = useId();
@@ -114,8 +123,8 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         12000,
         true,
     );
-    const reading = can(137) ? stats.data?.instance : undefined;
-    const live = can(120) ? details.data?.instance : undefined;
+    const reading = active && can(137) ? stats.data?.instance : undefined;
+    const live = active && can(120) ? details.data?.instance : undefined;
     const missing =
         details.data?.instance === null && details.data.status !== "creating";
     const power = missing ? null : (live?.status ?? reading?.status);
@@ -132,6 +141,10 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         if (previousAction.current && !pending) refresh();
         previousAction.current = pending;
     }, [pending, info.refresh, status.refresh, stats.refresh, details.refresh]);
+    useEffect(() => {
+        if (!admin && row?.maintenance && dialog !== "move") setDialog("");
+    }, [admin, row?.maintenance, dialog]);
+
     if (info.error)
         return <ErrorNotice message={info.error} retry={info.refresh} />;
     if (!row) return <Skeleton />;
@@ -168,7 +181,8 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         : allowed(access, ADMIN_ACCESS) && allowed(access, 112);
     const canRename = active && can(139);
     const canMove = !admin && row.can_move;
-    const showAdvanced = [120, 123, 124, 125, 126, 130, 133, 137].some(can);
+    const showAdvanced =
+        active && [120, 123, 124, 125, 126, 130, 133, 137].some(can);
     const meta = [
         live?.type ?? row.kind,
         live?.architecture,
@@ -222,7 +236,13 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                     <div className="guest-tools muted">
                         <span
                             className="node-state"
-                            data-status={running ? "online" : "stale"}
+                            data-status={
+                                row.maintenance
+                                    ? "maintenance"
+                                    : running
+                                      ? "online"
+                                      : "stale"
+                            }
                         >
                             {row.maintenance ? "Maintenance" : label}
                         </span>
@@ -296,9 +316,43 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                 </div>
             </header>
             {!active ? (
-                <p className="guest-card">
-                    This instance is under maintenance.
-                </p>
+                <section
+                    data-vp="instance-maintenance"
+                    className="guest-card instance-maintenance"
+                    aria-labelledby="maintenance-title"
+                >
+                    <div className="maintenance-icon" aria-hidden="true">
+                        <ServerCog size={32} strokeWidth={1.6} />
+                    </div>
+                    <div role="status">
+                        <h2 id="maintenance-title">
+                            Host maintenance in progress
+                        </h2>
+                        <p>
+                            Instance controls are temporarily unavailable. This
+                            page checks every {instanceRefreshSeconds} seconds
+                            and reopens automatically when maintenance ends.
+                        </p>
+                    </div>
+                    <div className="maintenance-actions">
+                        <Button
+                            onClick={info.refresh}
+                            disabled={info.refreshing}
+                            aria-busy={info.refreshing}
+                        >
+                            <RefreshCw
+                                className={info.refreshing ? "spin" : ""}
+                            />
+                            Check again
+                        </Button>
+                        <Link className="button secondary" href={back}>
+                            <ArrowLeft size={16} />
+                            {row.workspace_id
+                                ? "Back to workspace"
+                                : "Back to overview"}
+                        </Link>
+                    </div>
+                </section>
             ) : (
                 <>
                     {status.error && (

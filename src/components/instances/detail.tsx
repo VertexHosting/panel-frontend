@@ -57,7 +57,9 @@ import { ConnectionAddresses } from "./allocations";
 import { Networking } from "./network";
 import { Files } from "./files";
 import { Applications, PrimaryConsole } from "./applications";
+import { toast } from "sonner";
 import { Menus } from "./menus";
+import { useMenuImport } from "./menus/import";
 import { Console } from "./console";
 import "../node-monitor.css";
 import "./instances.css";
@@ -86,6 +88,7 @@ type Details = {
     status: string;
 };
 type Installation = {
+    menu_import?: "pending" | "applied" | "skipped";
     state: string;
     stage: string;
     output: string;
@@ -731,6 +734,15 @@ function Provisioning({ base, can, row }: GuestContext) {
                         {data.state} · {data.stage}
                     </strong>
                     {data.message && <p>{data.message}</p>}
+                    {data.menu_import && (
+                        <p role="status">
+                            {data.menu_import === "pending"
+                                ? "Waiting for a successful install before updating menus."
+                                : data.menu_import === "applied"
+                                  ? "Blueprint menus imported."
+                                  : "Existing menus were kept. You can import the blueprint from Menus after setup."}
+                        </p>
+                    )}
                     {data.truncated && <small>Showing recent output</small>}
                     <pre>{data.output}</pre>
                 </>
@@ -738,6 +750,7 @@ function Provisioning({ base, can, row }: GuestContext) {
             <AnimatePresence>
                 {open && (
                     <Reinstall
+                        can={can}
                         base={base}
                         name={row.name}
                         onClose={() => setOpen(false)}
@@ -750,11 +763,13 @@ function Provisioning({ base, can, row }: GuestContext) {
 }
 
 function Reinstall({
+    can,
     base,
     name,
     onClose,
     refresh,
 }: {
+    can: GuestContext["can"];
     base: string;
     name: string;
     onClose: () => void;
@@ -764,16 +779,32 @@ function Reinstall({
         undefined,
         base.startsWith("/me/") ? base + "/blueprints/inspect" : undefined,
     );
+    const menus = useMenuImport(base, can, blueprint.preview);
     return (
         <Form
             title="Reinstall in place"
             action="Run installer"
             wide
-            disabled={blueprint.blocked}
+            disabled={blueprint.blocked || menus.blocked}
             confirmation={name}
             onClose={onClose}
             submit={async (form) => {
-                await api(base + "/reinstall", "POST", blueprint.payload(form));
+                const body = blueprint.payload(form);
+                if (body instanceof FormData) menus.attach(body);
+                const result = await api<{ menu_import?: string }>(
+                    base + "/reinstall",
+                    "POST",
+                    body,
+                );
+                if (result?.menu_import === "skipped") {
+                    toast.warning(
+                        "Reinstall started, but menus couldn’t be queued. Import them from Menus after setup.",
+                    );
+                } else if (result?.menu_import === "pending") {
+                    toast.success(
+                        "Reinstall queued. Menus will update after it succeeds.",
+                    );
+                }
                 refresh();
             }}
         >
@@ -782,6 +813,7 @@ function Reinstall({
                 installer as root. The installer may change existing files.
             </p>
             <BlueprintInput state={blueprint} reinstall />
+            {menus.review()}
         </Form>
     );
 }

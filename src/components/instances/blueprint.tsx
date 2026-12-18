@@ -115,13 +115,7 @@ export function useBlueprint(
         };
     }, [selection, inspectPath]);
 
-    function payload(data: FormData, instance?: Record<string, unknown>) {
-        if (!active) return instance;
-        if (json !== undefined) {
-            const provisioning = parseObject(json);
-            if (!provisioning) throw new Error("Enter resolved instructions.");
-            return { ...instance, provisioning };
-        }
+    function packageUpload() {
         if (!selection || !preview)
             throw new Error("Select a valid blueprint first.");
         const upload = new FormData();
@@ -133,6 +127,18 @@ export function useBlueprint(
             upload.set("blueprint_id", selection.id);
             upload.set("blueprint_sha256", preview.sha256);
         } else upload.set("blueprint", selection);
+        return upload;
+    }
+
+    function payload(data: FormData, instance?: Record<string, unknown>) {
+        if (!active) return instance;
+        if (json !== undefined) {
+            const provisioning = parseObject(json);
+            if (!provisioning) throw new Error("Enter resolved instructions.");
+            return { ...instance, provisioning };
+        }
+        if (!preview) throw new Error("Select a valid blueprint first.");
+        const upload = packageUpload();
         const variables = Object.entries(preview.variables)
             .filter(([, variable]) => variable.editable)
             .map(([key]) => [key, String(data.get("vbp:" + key) ?? "")]);
@@ -153,6 +159,7 @@ export function useBlueprint(
         clear: () => select(),
         select,
         payload,
+        packageUpload,
         blocked: busy || !!error || (json !== undefined && !json.trim()),
     };
 }
@@ -211,9 +218,11 @@ function VariableField({ id, variable }: { id: string; variable: Variable }) {
 export function BlueprintInput({
     state,
     reinstall = false,
+    menusOnly = false,
 }: {
     state: ReturnType<typeof useBlueprint>;
     reinstall?: boolean;
+    menusOnly?: boolean;
 }) {
     const { preview, file, saved, busy, json, active } = state;
     const { access } = useAuth();
@@ -266,22 +275,24 @@ export function BlueprintInput({
                             />
                         </Label>
                     )}
-                    <div className="guest-bar">
-                        <small>
-                            {reinstall
-                                ? "Leave empty to reuse the current installer."
-                                : canBrowse && browse
-                                  ? "Select a package to review its settings."
-                                  : "One-time upload · Up to 32 MiB"}
-                        </small>
-                        <Button
-                            type="button"
-                            variant="link"
-                            onClick={() => state.setJson("")}
-                        >
-                            Use resolved JSON
-                        </Button>
-                    </div>
+                    {!menusOnly && (
+                        <div className="guest-bar">
+                            <small>
+                                {reinstall
+                                    ? "Leave empty to reuse the current installer."
+                                    : canBrowse && browse
+                                      ? "Select a package to review its settings."
+                                      : "One-time upload · Up to 32 MiB"}
+                            </small>
+                            <Button
+                                type="button"
+                                variant="link"
+                                onClick={() => state.setJson("")}
+                            >
+                                Use resolved JSON
+                            </Button>
+                        </div>
+                    )}
                 </>
             )}
             {json !== undefined && (
@@ -319,33 +330,28 @@ export function BlueprintInput({
                         {preview.blueprint.description && (
                             <small>{preview.blueprint.description}</small>
                         )}
-                        {preview.installer && (
+                        {!menusOnly && preview.installer && (
                             <small>Installer · {preview.installer}</small>
                         )}
                         {preview.application && (
                             <small>Application · {preview.application}</small>
                         )}
-                        {!!preview.menus?.length &&
-                            (reinstall ? (
-                                <small>
-                                    Reinstall keeps your existing menus.
+                        {!reinstall &&
+                            !menusOnly &&
+                            preview.menus?.map((menu, index) => (
+                                <small key={index}>
+                                    {menu.scope === "instance"
+                                        ? "Instance"
+                                        : "Application"}{" "}
+                                    menu · {menu.name}
+                                    {" · "}
+                                    {menu.items}{" "}
+                                    {menu.items === 1 ? "item" : "items"}
+                                    {menu.has_scripts &&
+                                        " · Includes guest scripts"}
                                 </small>
-                            ) : (
-                                preview.menus.map((menu, index) => (
-                                    <small key={index}>
-                                        {menu.scope === "instance"
-                                            ? "Instance"
-                                            : "Application"}{" "}
-                                        menu · {menu.name}
-                                        {" · "}
-                                        {menu.items}{" "}
-                                        {menu.items === 1 ? "item" : "items"}
-                                        {menu.has_scripts &&
-                                            " · Includes guest scripts"}
-                                    </small>
-                                ))
                             ))}
-                        {preview.environment && (
+                        {!menusOnly && preview.environment && (
                             <small>
                                 {reinstall
                                     ? "Suggested image"
@@ -355,7 +361,7 @@ export function BlueprintInput({
                                     " · Reinstall keeps your existing guest."}
                             </small>
                         )}
-                        {ports.length > 0 && (
+                        {!menusOnly && ports.length > 0 && (
                             <small>
                                 Listening ports ·{" "}
                                 {ports
@@ -373,18 +379,19 @@ export function BlueprintInput({
                             </small>
                         )}
                     </div>
-                    {Object.entries(preview.variables).map(
-                        ([key, variable]) => (
-                            <VariableField
-                                key={key}
-                                id={key}
-                                variable={variable}
-                            />
-                        ),
-                    )}
+                    {!menusOnly &&
+                        Object.entries(preview.variables).map(
+                            ([key, variable]) => (
+                                <VariableField
+                                    key={key}
+                                    id={key}
+                                    variable={variable}
+                                />
+                            ),
+                        )}
                 </>
             )}
-            {(preview || json !== undefined) && (
+            {!menusOnly && (preview || json !== undefined) && (
                 <small>
                     Only install trusted blueprints. The guest starts
                     automatically and installer scripts run as root.

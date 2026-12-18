@@ -183,3 +183,18 @@
         min-width: 0;
     }
 }
+
+.guest-form .menu-replace-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.menu-replace-confirm [data-slot="checkbox"] {
+    margin-top: 2px;
+}

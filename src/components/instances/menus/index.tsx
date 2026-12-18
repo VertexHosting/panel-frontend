@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import {
     Check,
+    FileInput,
     Pencil,
     Plus,
     RefreshCw,
@@ -15,6 +16,7 @@ import { ErrorNotice, Skeleton } from "../../common";
 import { Button } from "../../ui/button";
 import { NativeSelect } from "../../ui/native-select";
 import { Controls } from "./controls";
+import { ImportMenus } from "./import";
 import { ItemEditor, MenuEditor, Options } from "./editor";
 import { kinds, scripted, type Item, type Menu } from "./types";
 import "./menus.css";
@@ -28,6 +30,11 @@ export function Menus({ base, row, can }: GuestContext) {
         applications ? base + "/menus/applications" : null,
     );
     const [chosen, choose] = useState("");
+    const [importing, setImporting] = useState(false);
+    const [imported, setImported] = useState<{
+        target: string;
+        version: number;
+    }>();
     const app =
         apps.data?.find((entry) => entry.id === chosen) ??
         (instance ? undefined : apps.data?.[0]);
@@ -60,7 +67,13 @@ export function Menus({ base, row, can }: GuestContext) {
                 )
             ) : (
                 <Collection
-                    key={url}
+                    key={url + ":" + (imported?.version ?? 0)}
+                    imported={imported?.target === (app?.id ?? "")}
+                    onImport={
+                        can(141) || can(143)
+                            ? () => setImporting(true)
+                            : undefined
+                    }
                     root={base + "/menus"}
                     list={url}
                     canEdit={can(app ? 143 : 141)}
@@ -73,9 +86,10 @@ export function Menus({ base, row, can }: GuestContext) {
                                 <NativeSelect
                                     aria-label="Menu target"
                                     value={app?.id ?? ""}
-                                    onChange={(event) =>
-                                        choose(event.target.value)
-                                    }
+                                    onChange={(event) => {
+                                        setImported(undefined);
+                                        choose(event.target.value);
+                                    }}
                                 >
                                     {instance && (
                                         <option value="">
@@ -99,11 +113,30 @@ export function Menus({ base, row, can }: GuestContext) {
                     }
                 />
             )}
+            <AnimatePresence>
+                {importing && (
+                    <ImportMenus
+                        base={base}
+                        can={can}
+                        onClose={() => setImporting(false)}
+                        refresh={(target) => {
+                            choose(target);
+                            setImported((previous) => ({
+                                target,
+                                version: (previous?.version ?? 0) + 1,
+                            }));
+                            void apps.refresh();
+                        }}
+                    />
+                )}
+            </AnimatePresence>
         </>
     );
 }
 
 type Props = {
+    onImport?: () => void;
+    imported: boolean;
     root: string;
     list: string;
     canEdit: boolean;
@@ -112,10 +145,19 @@ type Props = {
     target: React.ReactNode;
 };
 
-function Collection({ root, list, canEdit, canUse, canScript, target }: Props) {
+function Collection({
+    root,
+    list,
+    canEdit,
+    canUse,
+    canScript,
+    target,
+    onImport,
+    imported,
+}: Props) {
     const menus = useData<Menu[]>(list);
     const [selected, select] = useState("");
-    const [editing, edit] = useState(!canUse);
+    const [editing, edit] = useState(imported || !canUse);
     const [adding, add] = useState(false);
     const active =
         menus.data?.find((m) => m.id === selected) ?? menus.data?.[0];
@@ -124,9 +166,14 @@ function Collection({ root, list, canEdit, canUse, canScript, target }: Props) {
         <div data-vp="instance-menus" className="guest-stack">
             <header className="guest-bar">
                 {target}
-                {canEdit && (
+                {(canEdit || onImport) && (
                     <div className="guest-tools">
-                        {active && canUse && (
+                        {onImport && (
+                            <Button className="secondary" onClick={onImport}>
+                                <FileInput /> Import menus
+                            </Button>
+                        )}
+                        {canEdit && active && canUse && (
                             <Button
                                 className="secondary"
                                 onClick={() => edit(!editing)}
@@ -135,7 +182,7 @@ function Collection({ root, list, canEdit, canUse, canScript, target }: Props) {
                                 {editing ? "Done" : "Edit"}
                             </Button>
                         )}
-                        {(manage || !active) && (
+                        {canEdit && (manage || !active) && (
                             <Button onClick={() => add(true)}>
                                 <Plus /> New menu
                             </Button>

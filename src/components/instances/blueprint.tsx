@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { FileArchive, FileUp, LoaderCircle, X } from "lucide-react";
-import { allowed, useAuth } from "@/lib/auth";
+import { ADMIN_ACCESS, allowed, useAuth } from "@/lib/auth";
 import { BlueprintLibrary, type SavedBlueprint } from "../blueprint-library";
 import { api } from "@/lib/api";
 import { parseObject } from "@/lib/instances";
@@ -59,7 +59,10 @@ export type Preview = {
     }[];
 };
 
-export function useBlueprint(initial?: SavedBlueprint) {
+export function useBlueprint(
+    initial?: SavedBlueprint,
+    inspectPath = "/blueprints/inspect",
+) {
     const [selection, setSelection] = useState<
         File | SavedBlueprint | undefined
     >(initial);
@@ -98,7 +101,7 @@ export function useBlueprint(initial?: SavedBlueprint) {
             }
             const form = new FormData();
             form.set("blueprint", source);
-            return api<Preview>("/blueprints/inspect", "POST", form);
+            return api<Preview>(inspectPath, "POST", form);
         }
         void inspect(selection)
             .then((value) => {
@@ -110,7 +113,7 @@ export function useBlueprint(initial?: SavedBlueprint) {
         return () => {
             current = false;
         };
-    }, [selection]);
+    }, [selection, inspectPath]);
 
     function payload(data: FormData, instance?: Record<string, unknown>) {
         if (!active) return instance;
@@ -215,7 +218,10 @@ export function BlueprintInput({
     const { preview, file, saved, busy, json, active } = state;
     const { access } = useAuth();
     const [browse, setBrowse] = useState(false);
-    const canBrowse = allowed(access, 160) && allowed(access, 163);
+    const canBrowse =
+        allowed(access, ADMIN_ACCESS) &&
+        allowed(access, 160) &&
+        allowed(access, 163);
     const ports = preview?.network?.ports ?? [];
     return (
         <section className="blueprint-input">

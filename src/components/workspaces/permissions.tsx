@@ -106,6 +106,7 @@ export function MemberForm({ data, member, onClose, refresh }: Props) {
             ? BigInt(member.permissions)
             : BigInt(data.grantable) & (flag(112) | flag(137)),
     );
+    const exceedsLimit = (mask & ~BigInt(data.grantable)) !== 0n;
     const path = "/workspaces/" + w.id;
     function change(bit: number, enabled: boolean) {
         let next = mask;
@@ -127,7 +128,7 @@ export function MemberForm({ data, member, onClose, refresh }: Props) {
                     : "Invite member"
             }
             action={member ? "Save changes" : "Send invitation"}
-            disabled={!member && canLookup && !selected}
+            disabled={exceedsLimit || (!member && canLookup && !selected)}
             onClose={onClose}
             wide
             submit={async (form) => {
@@ -172,8 +173,14 @@ export function MemberForm({ data, member, onClose, refresh }: Props) {
             <small>
                 These permissions apply to current and future instances. Use
                 overrides for exceptions. Leave all guest permissions off to
-                share only specific instances after the member joins.
+                share only specific instances after the member joins. The
+                member’s panel roles can further limit instance access.
             </small>
+            {exceedsLimit && (
+                <p className="space-warning">
+                    Turn off permissions you can no longer grant before saving.
+                </p>
+            )}
             {groups.map((g) => (
                 <div key={g.title} className="space-flags">
                     <h3>{g.title}</h3>
@@ -182,14 +189,16 @@ export function MemberForm({ data, member, onClose, refresh }: Props) {
                             {label}
                             <Switch
                                 checked={has(mask, bit)}
-                                disabled={!has(data.grantable, bit)}
+                                disabled={
+                                    !has(data.grantable, bit) && !has(mask, bit)
+                                }
                                 onCheckedChange={(v) => change(bit, v)}
                             />
                         </Label>
                     ))}
                 </div>
             ))}
-            {[123, 124, 129, 133].some((b) => has(mask, b)) && (
+            {[122, 123, 124, 129, 133].some((b) => has(mask, b)) && (
                 <p className="space-warning">
                     These grants can give root access inside the guest,
                     including access to its data.
@@ -287,6 +296,7 @@ function OverrideForm({
     const [allow, setAllow] = useState(BigInt(initial?.allowed ?? "0"));
     const [deny, setDeny] = useState(BigInt(initial?.denied ?? "0"));
     const inherited = BigInt(member.permissions);
+    const exceedsLimit = ((allow | deny) & ~BigInt(data.grantable)) !== 0n;
     const effective = (inherited | allow) & ~deny;
     const enabled = (bit: number) =>
         has(effective, bit) &&
@@ -310,7 +320,7 @@ function OverrideForm({
             title={"Overrides for " + displayName(member.name, member.username)}
             wide
             action="Save for this instance"
-            disabled={!current}
+            disabled={!current || exceedsLimit}
             onClose={onClose}
             submit={async () => {
                 if (!current) throw new Error("Choose an instance.");
@@ -332,7 +342,10 @@ function OverrideForm({
             {current && (
                 <>
                     <div className="guest-bar">
-                        <small>Inherit follows workspace permissions.</small>
+                        <small>
+                            Inherit follows workspace permissions. The member’s
+                            panel roles still apply.
+                        </small>
                         <Button
                             type="button"
                             className="secondary"
@@ -344,6 +357,12 @@ function OverrideForm({
                             Reset all
                         </Button>
                     </div>
+                    {exceedsLimit && (
+                        <p className="space-warning">
+                            Set permissions you can no longer grant to Inherit
+                            before saving.
+                        </p>
+                    )}
                     {groups.slice(0, -1).map((group) => (
                         <div key={group.title} className="space-flags">
                             <h3>{group.title}</h3>
@@ -361,7 +380,7 @@ function OverrideForm({
                                             {label}
                                             <small data-active={enabled(bit)}>
                                                 {enabled(bit)
-                                                    ? "Allowed"
+                                                    ? "Allowed by workspace"
                                                     : blocked
                                                       ? "Blocked by a required view permission"
                                                       : "Denied"}
@@ -370,7 +389,10 @@ function OverrideForm({
                                         <NativeSelect
                                             aria-label={label}
                                             value={state}
-                                            disabled={!has(data.grantable, bit)}
+                                            disabled={
+                                                !has(data.grantable, bit) &&
+                                                state === "inherit"
+                                            }
                                             onChange={(e) =>
                                                 set(bit, e.target.value)
                                             }
@@ -378,15 +400,29 @@ function OverrideForm({
                                             <option value="inherit">
                                                 Inherit
                                             </option>
-                                            <option value="allow">Allow</option>
-                                            <option value="deny">Deny</option>
+                                            <option
+                                                value="allow"
+                                                disabled={
+                                                    !has(data.grantable, bit)
+                                                }
+                                            >
+                                                Allow
+                                            </option>
+                                            <option
+                                                value="deny"
+                                                disabled={
+                                                    !has(data.grantable, bit)
+                                                }
+                                            >
+                                                Deny
+                                            </option>
                                         </NativeSelect>
                                     </div>
                                 );
                             })}
                         </div>
                     ))}
-                    {[123, 124, 129, 133].some(enabled) && (
+                    {[122, 123, 124, 129, 133].some(enabled) && (
                         <p className="space-warning">
                             This member can gain root access on {current.name}.
                         </p>

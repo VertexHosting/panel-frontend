@@ -66,7 +66,7 @@ export function Members({
     data: Details;
     show: (action: MemberAction) => void;
 }) {
-    const { user } = useAuth();
+    const { user, access } = useAuth();
     const { workspace, members, grantable, overrides } = data;
     const [search, setSearch] = useState("");
     const query = search.trim().replace(/^@+/, "").toLowerCase();
@@ -91,8 +91,11 @@ export function Members({
         );
         const manageable =
             !self &&
-            includes(grantable, member.permissions) &&
-            custom.every((entry) => includes(grantable, entry.allowed));
+            (workspace.is_owner ||
+                (includes(grantable, member.permissions) &&
+                    custom.every((entry) =>
+                        includes(grantable, entry.allowed),
+                    )));
         const count = permissions.filter(([bit]) =>
             has(member.permissions, bit),
         ).length;
@@ -126,7 +129,15 @@ export function Members({
                   },
               ] as const);
         const available = manageable
-            ? actions.filter(({ bit }) => can(bit))
+            ? actions.filter(
+                  ({ bit }) =>
+                      can(bit) &&
+                      (bit !== 165 ||
+                          has(
+                              access.effective_instance_permissions ?? "0",
+                              112,
+                          )),
+              )
             : [];
         const timestamp = member.accepted_at ?? member.expires_at;
         return (

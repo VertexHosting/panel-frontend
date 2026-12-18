@@ -4,7 +4,7 @@ import { AnimatePresence } from "motion/react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { useAuth, allowed } from "@/lib/auth";
+import { useAuth, allowed, canManageRole } from "@/lib/auth";
 import { useData } from "@/lib/data";
 import { Form } from "../instances/forms";
 import { Button } from "../ui/button";
@@ -19,6 +19,7 @@ type Role = {
     name: string;
     color_hex?: string | null;
     permissions: string;
+    instance_permissions: string;
     position: number;
 };
 
@@ -40,15 +41,12 @@ export function UserRoles({
     const roles = useData<Role[]>(canAssign ? "/roles" : null);
     const assigned =
         current.data?.filter((role) => role.kind !== "everyone") ?? [];
-    const effective = BigInt(access.effective_permissions);
 
     function manageable(role: Role) {
-        const mask = BigInt(role.permissions);
         return (
             account.can_manage_roles &&
             role.kind === "custom" &&
-            role.position > access.highest_position &&
-            (effective & mask) === mask
+            canManageRole(access, role)
         );
     }
     const available =

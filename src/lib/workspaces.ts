@@ -64,6 +64,9 @@ export const groups = [
             [134, "View networking"],
             [117, "Start"],
             [118, "Stop"],
+            [121, "View installation output"],
+            [122, "Reinstall instances"],
+            [116, "Delete instances"],
         ],
     },
     {

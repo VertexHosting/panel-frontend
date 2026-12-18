@@ -760,7 +760,10 @@ function Reinstall({
     onClose: () => void;
     refresh: () => void;
 }) {
-    const blueprint = useBlueprint();
+    const blueprint = useBlueprint(
+        undefined,
+        base.startsWith("/me/") ? base + "/blueprints/inspect" : undefined,
+    );
     return (
         <Form
             title="Reinstall in place"

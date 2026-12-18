@@ -24,7 +24,7 @@ import {
     initials,
     useMemberFilter,
 } from "./member-search";
-import { useAuth, allowed } from "@/lib/auth";
+import { useAuth, allowed, canManageRole } from "@/lib/auth";
 import { useData, date } from "@/lib/data";
 import {
     PageHeader,
@@ -43,6 +43,7 @@ type Role = {
     position: number;
     kind: string;
     permissions: string;
+    instance_permissions: string;
 };
 type RoleMember = {
     user_id: string;
@@ -55,6 +56,7 @@ type Permission = {
     name: string;
     description: string;
     available: boolean;
+    instance_scoped: boolean;
 };
 type Event = {
     id: string;
@@ -95,6 +97,154 @@ function human(value: string) {
         .replace(/\bVnodes\b|\bvnodes\b/g, "vNodes")
         .replace(/\bVnode\b|\bvnode\b/g, "vNode");
 }
+function PermissionList({
+    catalog,
+    search,
+    everyone,
+    editable,
+    mask,
+    instanceMask,
+    setMask,
+    setInstanceMask,
+}: {
+    catalog: Permission[];
+    search: string;
+    everyone: boolean;
+    editable: boolean;
+    mask: bigint;
+    instanceMask: bigint;
+    setMask: (value: bigint) => void;
+    setInstanceMask: (value: bigint) => void;
+}) {
+    const { access } = useAuth();
+    const instanceLimit = BigInt(access.effective_instance_permissions ?? "0");
+    const query = search.trim().toLowerCase();
+    const matches = catalog.filter(
+        ({ available, name, description }) =>
+            available &&
+            [name, human(name), description].some((text) =>
+                text.toLowerCase().includes(query),
+            ),
+    );
+    const enabled = matches.filter(
+        ({ bit }) => ((mask | instanceMask) & (1n << BigInt(bit))) !== 0n,
+    );
+    const groups = new Map<string, Permission[]>();
+    for (const permission of matches) {
+        const group = permission.name.split(".")[0];
+        const rows = groups.get(group) ?? [];
+        rows.push(permission);
+        groups.set(group, rows);
+    }
+
+    function row(permission: Permission) {
+        const bit = 1n << BigInt(permission.bit);
+        const instances = permission.name.startsWith("instances.");
+        const name = human(permission.name.replace(/^instances\./, ""));
+        const label = (
+            <span>
+                <strong>{name}</strong>
+                <small>{permission.description}</small>
+            </span>
+        );
+        const panel = (
+            <Checkbox
+                aria-label={instances ? name + " · All instances" : name}
+                checked={(mask & bit) !== 0n}
+                disabled={
+                    !editable ||
+                    !allowed(access, permission.bit) ||
+                    (everyone && permission.bit === 0)
+                }
+                onCheckedChange={(checked) =>
+                    setMask(checked === true ? mask | bit : mask & ~bit)
+                }
+            />
+        );
+        if (!instances) {
+            return (
+                <Label key={permission.bit} className="permission-row">
+                    {panel}
+                    {label}
+                </Label>
+            );
+        }
+
+        return (
+            <div
+                key={permission.bit}
+                className="permission-row permission-scopes"
+            >
+                {label}
+                {permission.instance_scoped ? (
+                    <Label>
+                        <Checkbox
+                            aria-label={name + " · Own and shared instances"}
+                            checked={(instanceMask & bit) !== 0n}
+                            disabled={!editable || (instanceLimit & bit) === 0n}
+                            onCheckedChange={(checked) =>
+                                setInstanceMask(
+                                    checked === true
+                                        ? instanceMask | bit
+                                        : instanceMask & ~bit,
+                                )
+                            }
+                        />
+                    </Label>
+                ) : (
+                    <span title="Admin only" aria-label="Admin only">
+                        —
+                    </span>
+                )}
+                <Label>{panel}</Label>
+            </div>
+        );
+    }
+
+    if (!catalog.length)
+        return (
+            <p className="muted">
+                Permission details are unavailable. Close this dialog and
+                refresh the page to try again.
+            </p>
+        );
+    if (!matches.length)
+        return <p className="muted">No matching permissions.</p>;
+    return (
+        <>
+            <p className="muted permission-count">
+                {matches.length} permissions · {enabled.length} enabled
+            </p>
+            <div className="permission-list">
+                {Array.from(groups, ([group, permissions]) => (
+                    <div key={group}>
+                        {group === "instances" ? (
+                            <>
+                                <p className="permission-scope-note">
+                                    Enable View in each scope you use. Workspace
+                                    members also need a matching workspace
+                                    grant. Access to all instances requires
+                                    admin panel access.
+                                </p>
+                                <h3 className="permission-category permission-scopes">
+                                    Instances
+                                    <span>Own &amp; shared</span>
+                                    <span>All instances</span>
+                                </h3>
+                            </>
+                        ) : (
+                            <h3 className="permission-category">
+                                {human(group)}
+                            </h3>
+                        )}
+                        {permissions.map(row)}
+                    </div>
+                ))}
+            </div>
+        </>
+    );
+}
+
 export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
     const { access, refresh: refreshAccess } = useAuth();
     const can = (bit: number) => allowed(access, bit);
@@ -117,9 +267,7 @@ export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
     const [dropTarget, setDropTarget] = useState<string | null>(null);
     const drag = useRef<{ role: Role; target: Role | null } | null>(null);
     const movable = (role: Role) =>
-        can(21) &&
-        role.kind === "custom" &&
-        role.position > access.highest_position;
+        can(21) && role.kind === "custom" && canManageRole(access, role);
     async function moveRole(role: Role, target: Role) {
         if (
             reordering ||
@@ -376,8 +524,7 @@ export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
                                         </small>
                                     </div>
                                     {role.kind === "custom" &&
-                                        role.position >
-                                            access.highest_position && (
+                                        canManageRole(access, role) && (
                                             <>
                                                 {can(20) && (
                                                     <Button
@@ -485,15 +632,14 @@ function RoleDetails({
     );
     const [permissionSearch, setPermissionSearch] = useState("");
     const [discarding, setDiscarding] = useState(false);
-    const availablePermissions = catalog.filter(
-        (permission) => permission.available,
-    );
-    const matchingPermissions = availablePermissions.filter((permission) =>
-        `${human(permission.name)} ${permission.description}`
-            .toLowerCase()
-            .includes(permissionSearch.toLowerCase().trim()),
-    );
     const [mask, setMask] = useState(BigInt(role.permissions));
+    const [instanceMask, setInstanceMask] = useState(
+        BigInt(role.instance_permissions ?? "0"),
+    );
+    const panelChanged = mask !== BigInt(role.permissions);
+    const instancesChanged =
+        instanceMask !== BigInt(role.instance_permissions ?? "0");
+    const grantsChanged = panelChanged || instancesChanged;
     const [name, setName] = useState(role.name);
     const [description, setDescription] = useState(role.description ?? "");
     const [color, setColor] = useState(role.color_hex ?? "");
@@ -510,8 +656,7 @@ function RoleDetails({
     const memberCursor = memberCursors[memberCursors.length - 1];
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-    const lower =
-        role.kind !== "owner" && role.position > access.highest_position;
+    const lower = canManageRole(access, role);
     const canGrants = lower && allowed(access, 19);
     const canMetadata = role.kind === "custom" && lower && allowed(access, 18);
     const canViewMembers = allowed(access, 24);
@@ -535,11 +680,11 @@ function RoleDetails({
         name: string;
         remove: boolean;
     } | null>(null);
-    const dirty =
+    const metadataChanged =
         name !== role.name ||
         description !== (role.description ?? "") ||
-        color !== (role.color_hex ?? "") ||
-        mask !== BigInt(role.permissions);
+        color !== (role.color_hex ?? "");
+    const dirty = metadataChanged || grantsChanged;
     function closeEditor() {
         if (busy) return;
         if (dirty) setDiscarding(true);
@@ -549,14 +694,19 @@ function RoleDetails({
         setBusy(true);
         try {
             const body = {
-                ...(canMetadata
+                ...(canMetadata && metadataChanged
                     ? {
                           name,
                           description: description || null,
                           color_hex: color || null,
                       }
                     : {}),
-                ...(canGrants ? { permissions: mask.toString() } : {}),
+                ...(canGrants && panelChanged
+                    ? { permissions: mask.toString() }
+                    : {}),
+                ...(canGrants && instancesChanged
+                    ? { instance_permissions: instanceMask.toString() }
+                    : {}),
             };
             await api(`/roles/${role.id}`, "PATCH", body);
             toast.success("Role saved.");
@@ -610,8 +760,7 @@ function RoleDetails({
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (busy) return;
-                        if (mask !== BigInt(role.permissions))
-                            setSavingGrants(true);
+                        if (grantsChanged) setSavingGrants(true);
                         else void saveRole();
                     }}
                 >
@@ -694,99 +843,16 @@ function RoleDetails({
                                     }
                                 />
                             </Label>
-                            <p className="muted permission-count">
-                                {matchingPermissions.length} permissions ·{" "}
-                                {
-                                    availablePermissions.filter(
-                                        (permission) =>
-                                            (mask &
-                                                (1n <<
-                                                    BigInt(permission.bit))) !==
-                                            0n,
-                                    ).length
-                                }{" "}
-                                enabled
-                            </p>
-                            {catalog.length === 0 && (
-                                <p className="muted">
-                                    Permission details are unavailable. Close
-                                    this dialog and refresh the page to try
-                                    again.
-                                </p>
-                            )}
-                            <div className="permission-list">
-                                {matchingPermissions.map(
-                                    (permission, index) => (
-                                        <div key={permission.bit}>
-                                            {(index === 0 ||
-                                                permission.name.split(
-                                                    ".",
-                                                )[0] !==
-                                                    matchingPermissions[
-                                                        index - 1
-                                                    ].name.split(".")[0]) && (
-                                                <h3 className="permission-category">
-                                                    {human(
-                                                        permission.name.split(
-                                                            ".",
-                                                        )[0],
-                                                    )}
-                                                </h3>
-                                            )}
-                                            <Label
-                                                className="permission-row"
-                                                key={permission.bit}
-                                            >
-                                                <Checkbox
-                                                    checked={
-                                                        (mask &
-                                                            (1n <<
-                                                                BigInt(
-                                                                    permission.bit,
-                                                                ))) !==
-                                                        0n
-                                                    }
-                                                    disabled={
-                                                        !canGrants ||
-                                                        !allowed(
-                                                            access,
-                                                            permission.bit,
-                                                        )
-                                                    }
-                                                    onCheckedChange={(
-                                                        checked,
-                                                    ) => {
-                                                        const bit =
-                                                            1n <<
-                                                            BigInt(
-                                                                permission.bit,
-                                                            );
-                                                        setMask(
-                                                            checked === true
-                                                                ? mask | bit
-                                                                : mask & ~bit,
-                                                        );
-                                                    }}
-                                                />
-                                                <span>
-                                                    <strong>
-                                                        {human(permission.name)}
-                                                    </strong>
-                                                    <small>
-                                                        {permission.description}
-                                                    </small>
-                                                </span>
-                                            </Label>
-                                        </div>
-                                    ),
-                                )}
-                            </div>
-                            {catalog.length > 0 &&
-                                matchingPermissions.length === 0 && (
-                                    <p className="muted">
-                                        No matching permissions.
-                                    </p>
-                                )}
+                            <PermissionList
+                                catalog={catalog}
+                                search={permissionSearch}
+                                everyone={role.kind === "everyone"}
+                                editable={canGrants}
+                                mask={mask}
+                                instanceMask={instanceMask}
+                                setMask={setMask}
+                                setInstanceMask={setInstanceMask}
+                            />
                         </Tabs.Content>
                     )}
                     {error && <ErrorNotice message={error} />}
@@ -799,16 +865,7 @@ function RoleDetails({
                             Close
                         </Button>
                         {(canMetadata || canGrants) && (
-                            <Button
-                                disabled={
-                                    busy ||
-                                    (name === role.name &&
-                                        description ===
-                                            (role.description ?? "") &&
-                                        color === (role.color_hex ?? "") &&
-                                        mask === BigInt(role.permissions))
-                                }
-                            >
+                            <Button disabled={busy || !dirty}>
                                 {role.kind === "everyone"
                                     ? "Save permissions"
                                     : "Save role"}
@@ -979,7 +1036,11 @@ function RoleDetails({
                 {savingGrants && (
                     <Confirm
                         title="Save role permissions?"
-                        description="This changes access for every member assigned to this role."
+                        description={
+                            role.kind === "everyone"
+                                ? "This changes the default permissions of every account on the panel."
+                                : "This changes access for every member assigned to this role."
+                        }
                         action="Save permissions"
                         onConfirm={saveRole}
                         onClose={() => setSavingGrants(false)}

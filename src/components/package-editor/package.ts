@@ -1,5 +1,6 @@
 import { parse, stringify } from "smol-toml";
 import { api, buildPackage } from "@/lib/api";
+import { kinds, type Kind } from "../instances/menus/types";
 
 export type Variable = {
     name: string;
@@ -12,7 +13,27 @@ export type Variable = {
     choices?: (string | boolean | bigint)[];
 };
 export type Port = { name: string; port?: bigint; protocol: string };
+export type BlueprintItem = {
+    type: Kind;
+    name?: string;
+    description?: string;
+    script?: string;
+    timeout_seconds?: bigint;
+    options?: { min?: bigint; max?: bigint; step?: bigint; choices?: string[] };
+    accent_color?: string;
+    confirm?: boolean;
+    confirmation_msg?: string;
+    destructive?: boolean;
+};
+export type BlueprintMenu = {
+    scope: "application" | "instance";
+    name: string;
+    description?: string;
+    items?: BlueprintItem[];
+};
+
 export type Manifest = {
+    menus?: BlueprintMenu[];
     blueprint: {
         format: bigint;
         identifier: string;
@@ -129,6 +150,7 @@ export function readManifest(source: string): Manifest {
         data.application?.arguments,
         data.installation?.assets,
         data.network?.ports,
+        data.menus,
     ];
     if (
         tables.some((item) => item !== undefined && !table(item)) ||
@@ -153,7 +175,79 @@ export function readManifest(source: string): Manifest {
             "Check the tables and arrays in Blueprint.toml before using the form.",
         );
     }
+    for (const menu of data.menus ?? []) {
+        if (
+            !table(menu) ||
+            typeof menu.name !== "string" ||
+            (menu.scope !== "application" && menu.scope !== "instance") ||
+            (menu.description !== undefined &&
+                typeof menu.description !== "string") ||
+            (menu.items !== undefined && !Array.isArray(menu.items))
+        ) {
+            throw new Error(
+                "Check menu names, scopes and items in Blueprint.toml.",
+            );
+        }
+        for (const item of menu.items ?? []) {
+            if (
+                !table(item) ||
+                typeof item.type !== "string" ||
+                !Object.hasOwn(kinds, item.type) ||
+                [
+                    item.name,
+                    item.description,
+                    item.script,
+                    item.accent_color,
+                    item.confirmation_msg,
+                ].some(
+                    (value) => value !== undefined && typeof value !== "string",
+                ) ||
+                [item.confirm, item.destructive].some(
+                    (value) =>
+                        value !== undefined && typeof value !== "boolean",
+                ) ||
+                (item.timeout_seconds !== undefined &&
+                    typeof item.timeout_seconds !== "bigint") ||
+                (item.options !== undefined && !table(item.options)) ||
+                (item.type === "select" &&
+                    item.options?.choices !== undefined &&
+                    (!Array.isArray(item.options.choices) ||
+                        item.options.choices.some(
+                            (value) => typeof value !== "string",
+                        ))) ||
+                ((item.type === "input_int" || item.type === "slider") &&
+                    [
+                        item.options?.min,
+                        item.options?.max,
+                        item.options?.step,
+                    ].some(
+                        (value) =>
+                            value !== undefined && typeof value !== "bigint",
+                    ))
+            ) {
+                throw new Error(
+                    "Check the items in “" + menu.name + "” in Blueprint.toml.",
+                );
+            }
+        }
+    }
     return data;
+}
+
+export function menuScripts(model?: Manifest) {
+    return (model?.menus ?? []).flatMap((menu) =>
+        (menu.items ?? []).flatMap((item) =>
+            item.script ? [item.script] : [],
+        ),
+    );
+}
+
+export function freeScriptPath(files: Entry[], base: string) {
+    const taken = new Set(files.map((file) => file.path.toLowerCase()));
+    let name = base + ".sh";
+    for (let i = 2; taken.has(name.toLowerCase()); i++)
+        name = base + "-" + i + ".sh";
+    return name;
 }
 
 export function writeManifest(data: Manifest) {

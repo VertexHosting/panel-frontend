@@ -16,7 +16,14 @@ import { Textarea } from "../ui/textarea";
 import { Confirm } from "../common";
 import { Form } from "../instances/forms";
 import { Label } from "../ui/label";
-import { checkFiles, download, type Entry, type Manifest } from "./package";
+import {
+    checkFiles,
+    download,
+    freeScriptPath,
+    menuScripts,
+    type Entry,
+    type Manifest,
+} from "./package";
 import {
     Choices,
     Environment,
@@ -26,7 +33,7 @@ import {
     type FormProps,
 } from "./fields";
 
-type FilesProps = {
+export type FilesProps = {
     files: Entry[];
     commit: (files: Entry[], patch?: Partial<Manifest>) => void;
 };
@@ -104,10 +111,15 @@ export function Installer({
 }: FormProps & FilesProps) {
     const install = model.installation;
     const script = files.find((file) => file.path === install?.script);
-    const scripts = files.filter((file) => file.path.startsWith("Scripts/"));
+    const menuPaths = new Set(menuScripts(model));
+    const scripts = files.filter(
+        (file) => file.path.startsWith("Scripts/") && !menuPaths.has(file.path),
+    );
     const assets = install?.assets ?? [];
     const paths = new Set(files.map((file) => file.path));
-    const assetOptions = Array.from(new Set([...paths, ...assets]));
+    const assetOptions = Array.from(new Set([...paths, ...assets])).filter(
+        (path) => !menuPaths.has(path) || assets.includes(path),
+    );
     function set(patch: Partial<NonNullable<Manifest["installation"]>>) {
         if (install) change({ installation: { ...install, ...patch } });
     }
@@ -115,7 +127,8 @@ export function Installer({
         if (!on) return change({ installation: undefined });
         if (disabledSections.installation)
             return change({ installation: disabledSections.installation });
-        const path = scripts[0]?.path ?? "Scripts/install.sh";
+        const path =
+            scripts[0]?.path ?? freeScriptPath(files, "Scripts/install");
         const next = scripts.length
             ? files
             : [...files, { path, data: new Blob(["#!/bin/sh\nset -eu\n\n"]) }];
@@ -244,6 +257,7 @@ export function PackageFiles({
         "new" | "upload" | "rename" | "delete" | "replace" | null
     >(null);
     const current = files.find((file) => file.path === selection) ?? files[0];
+    const linked = !!current && menuScripts(model).includes(current.path);
     const [pending, setPending] = useState<File>();
     const [path, setPath] = useState("");
     const close = () => {
@@ -255,11 +269,14 @@ export function PackageFiles({
     function apply(next: Entry[], replaced?: string) {
         checkFiles(next);
         if (!replaced || !current || !model) return commit(next);
+        if (linked && !replaced.startsWith("Scripts/"))
+            throw new Error("Menu scripts must stay under Scripts/.");
         const rename = (v?: string) => (v === current.path ? replaced : v);
         const info = model.blueprint;
         const installation = model.installation;
         if (
             ![
+                ...menuScripts(model),
                 info.icon,
                 info.readme,
                 installation?.script,
@@ -268,6 +285,13 @@ export function PackageFiles({
         )
             return commit(next);
         commit(next, {
+            menus: model.menus?.map((menu) => ({
+                ...menu,
+                items: menu.items?.map((item) => ({
+                    ...item,
+                    script: rename(item.script),
+                })),
+            })),
             blueprint: {
                 ...info,
                 icon: rename(info.icon),
@@ -303,9 +327,9 @@ export function PackageFiles({
                 </div>
             </div>
             <small>
-                Use Scripts/ for the installer and Resources/ for icons or
-                documentation. Select assets under Installation to include them
-                in setup.
+                Use Scripts/ for installer and menu scripts and Resources/ for
+                icons or documentation. Select assets under Installation to
+                include them in setup.
             </small>
             {!!files.length && (
                 <div className="pe-file-list">
@@ -363,7 +387,12 @@ export function PackageFiles({
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                title="Remove file"
+                                title={
+                                    linked
+                                        ? "Unlink this script in Menus first"
+                                        : "Remove file"
+                                }
+                                disabled={linked}
                                 aria-label="Remove file"
                                 onClick={() => setAction("delete")}
                             >
@@ -371,6 +400,12 @@ export function PackageFiles({
                             </Button>
                         </div>
                     </div>
+                    {linked && (
+                        <small>
+                            Used by menu items. Editing this file updates all
+                            linked items. Unlink it in Menus before removing it.
+                        </small>
+                    )}
                     <TextFile
                         key={current.path}
                         entry={current}

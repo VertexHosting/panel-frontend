@@ -223,6 +223,7 @@ export function General({
 
 export function Application({ model, change, disabledSections }: FormProps) {
     const app = model.application;
+    const hasMenus = model.menus?.some((menu) => menu.scope === "application");
     function set(patch: Partial<NonNullable<Manifest["application"]>>) {
         if (app) change({ application: { ...app, ...patch } });
     }
@@ -232,6 +233,7 @@ export function Application({ model, change, disabledSections }: FormProps) {
                 <Toggle
                     label="Managed application"
                     value={!!app}
+                    disabled={!!app && hasMenus}
                     set={(on) =>
                         change({
                             application: on
@@ -240,6 +242,13 @@ export function Application({ model, change, disabledSections }: FormProps) {
                         })
                     }
                 />
+                {hasMenus && (
+                    <small>
+                        {app
+                            ? "Move or remove application menus before disabling the managed application."
+                            : "Enable the managed application to use your application menus."}
+                    </small>
+                )}
                 {!app ? (
                     <p className="muted">
                         Enable this to define a process that vNode can start,

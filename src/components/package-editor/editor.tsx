@@ -12,6 +12,7 @@ import {
     FolderOpen,
     Package,
     SquareTerminal,
+    SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -23,6 +24,8 @@ import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { Application, General, Ports } from "./settings";
 import { Variables } from "./variables";
+import { MenuBuilder } from "./menus";
+import "../instances/instances.css";
 import { Installer, PackageFiles } from "./files";
 import {
     build,
@@ -45,6 +48,7 @@ const sections = [
     ["Installation", SquareTerminal],
     ["Variables", Braces],
     ["Ports", Cable],
+    ["Menus", SlidersHorizontal],
     ["Files", FolderOpen],
     ["Blueprint.toml", FileCode2],
 ] as const;
@@ -195,6 +199,7 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
     const props = model ? { model, change, disabledSections } : null;
     const counts: Partial<Record<Section, number>> = {
         Files: draft.files.length,
+        Menus: model?.menus?.length ?? 0,
         Variables: Object.keys(model?.variables ?? {}).length,
         Ports: model?.network?.ports?.length ?? 0,
     };
@@ -331,6 +336,17 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
                                 <Variables {...props} />
                             )}
                             {section === "Ports" && <Ports {...props} />}
+                            {section === "Menus" && (
+                                <MenuBuilder
+                                    model={props.model}
+                                    files={draft.files}
+                                    commit={commit}
+                                    installation={
+                                        props.model.installation ??
+                                        disabledSections.installation
+                                    }
+                                />
+                            )}
                         </>
                     )}
                 </fieldset>

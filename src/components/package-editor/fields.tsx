@@ -90,11 +90,20 @@ export function Choices({
     );
 }
 
-export function Toggle({ label, value, set }: FieldProps<boolean>) {
+export function Toggle({
+    label,
+    value,
+    set,
+    disabled,
+}: FieldProps<boolean> & { disabled?: boolean }) {
     return (
         <Label className="pe-switch">
             {label}
-            <Switch checked={!!value} onCheckedChange={set} />
+            <Switch
+                checked={!!value}
+                onCheckedChange={set}
+                disabled={disabled}
+            />
         </Label>
     );
 }

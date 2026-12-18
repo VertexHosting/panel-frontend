@@ -34,11 +34,14 @@ async function request(path: string, method: string, body?: unknown) {
             credentials: "include",
             cache: "no-store",
             signal: AbortSignal.timeout(
-                path.endsWith("/restart")
-                    ? 610000
-                    : multipart || path.includes("/instances")
-                      ? 310000
-                      : 20000,
+                path.includes("/menus/") &&
+                    (path.endsWith("/execute") || path.endsWith("/values"))
+                    ? 660000
+                    : path.endsWith("/restart")
+                      ? 610000
+                      : multipart || path.includes("/instances")
+                        ? 310000
+                        : 20000,
             ),
             headers: {
                 "X-VPanel-Client": "web",

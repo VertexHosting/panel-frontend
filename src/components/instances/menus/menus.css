@@ -1,0 +1,183 @@
+.menu-target [data-slot="native-select-wrapper"] {
+    max-width: min(67vw, 420px);
+}
+.instance-menu-layout {
+    display: grid;
+    grid-template-columns: clamp(160px, 20%, 245px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+.instance-menu-list {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+.instance-menu-list button {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: left;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    transition:
+        color 0.15s,
+        background 0.15s;
+}
+.instance-menu-list svg,
+.menu-line .spin {
+    flex-shrink: 0;
+}
+.instance-menu-list button:hover {
+    background: var(--hover);
+}
+.instance-menu-list button[aria-current] {
+    color: var(--ink);
+    background: var(--line-strong);
+}
+.instance-menu-list button[aria-current] svg,
+.menu-target > svg {
+    color: var(--accent);
+}
+.instance-menu-view,
+.menu-line > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.menu-line {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+}
+.menu-line:last-child {
+    padding-bottom: 2px;
+}
+.menu-line strong {
+    font-weight: 550;
+}
+.menu-line small {
+    display: block;
+    margin-top: 3px;
+}
+.menu-line [role="alert"] {
+    color: var(--error, #fa868f);
+    max-width: 34ch;
+}
+.menu-kind-label,
+.menu-kind-separator {
+    color: var(--item-color, var(--muted));
+    font-size: 13px;
+}
+.menu-kind-separator {
+    border: none;
+    padding-block: 12px;
+}
+.menu-kind-separator hr {
+    flex: 1;
+    border-color: var(--item-color, var(--line-strong));
+}
+.menu-kind-separator + .menu-line {
+    border: none;
+}
+.menu-caption {
+    flex: 1;
+}
+.menu-kind-separator .menu-caption {
+    flex: initial;
+}
+.menu-line:not(.menu-kind-label, .menu-kind-separator) .menu-caption strong {
+    color: var(--item-color, var(--ink));
+}
+.menu-control,
+.menu-control form,
+.menu-meter {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+.menu-control {
+    flex-wrap: wrap;
+    max-width: 65%;
+    accent-color: var(--item-color, var(--accent));
+}
+.menu-control output {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.menu-control [data-slot="native-select-wrapper"] {
+    max-width: 100%;
+}
+.menu-control input[type="range"] {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    width: min(25vw, 210px);
+    height: 30px;
+    cursor: pointer;
+    appearance: auto;
+}
+.menu-control .menu-meter progress {
+    width: min(20vw, 180px);
+    margin: 0;
+    accent-color: inherit;
+}
+.menu-badge {
+    color: var(--item-color, var(--accent));
+    background: color-mix(in srgb, currentColor 11%, transparent);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+.guest-form textarea.menu-script {
+    min-height: 142px;
+    resize: vertical;
+    tab-size: 4;
+}
+@media (max-width: 760px) {
+    .instance-menu-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+    .instance-menu-list {
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+    .instance-menu-list button {
+        flex: none;
+        max-width: 85%;
+    }
+    .menu-line {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .menu-control {
+        max-width: 100%;
+    }
+    .menu-kind-input_str .menu-control,
+    .menu-kind-input_int .menu-control,
+    .menu-kind-slider .menu-control,
+    .menu-kind-readonly .menu-control {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .menu-control form {
+        width: 100%;
+    }
+    .menu-control input {
+        flex: 1;
+        min-width: 0;
+    }
+}

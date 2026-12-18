@@ -51,6 +51,12 @@ export type Preview = {
     variables: Record<string, Variable>;
     installer: string | null;
     application: string | null;
+    menus?: {
+        name: string;
+        scope: "instance" | "application";
+        items: number;
+        has_scripts: boolean;
+    }[];
 };
 
 export function useBlueprint(initial?: SavedBlueprint) {
@@ -313,6 +319,26 @@ export function BlueprintInput({
                         {preview.application && (
                             <small>Application · {preview.application}</small>
                         )}
+                        {!!preview.menus?.length &&
+                            (reinstall ? (
+                                <small>
+                                    Reinstall keeps your existing menus.
+                                </small>
+                            ) : (
+                                preview.menus.map((menu, index) => (
+                                    <small key={index}>
+                                        {menu.scope === "instance"
+                                            ? "Instance"
+                                            : "Application"}{" "}
+                                        menu · {menu.name}
+                                        {" · "}
+                                        {menu.items}{" "}
+                                        {menu.items === 1 ? "item" : "items"}
+                                        {menu.has_scripts &&
+                                            " · Includes guest scripts"}
+                                    </small>
+                                ))
+                            ))}
                         {preview.environment && (
                             <small>
                                 {reinstall

@@ -78,6 +78,15 @@ export const groups = [
         ],
     },
     {
+        title: "Menus",
+        items: [
+            [140, "Use instance controls"],
+            [141, "Manage instance menus"],
+            [142, "Use application controls"],
+            [143, "Manage application menus"],
+        ],
+    },
+    {
         title: "Files and shell",
         items: [
             [132, "Read and download files"],

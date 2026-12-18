@@ -12,6 +12,7 @@ import {
     FolderInput,
     LayoutDashboard,
     Blocks,
+    SlidersHorizontal,
     FolderClosed,
     Network,
     Terminal,
@@ -54,6 +55,7 @@ import { ConnectionAddresses } from "./allocations";
 import { Networking } from "./network";
 import { Files } from "./files";
 import { Applications, PrimaryConsole } from "./applications";
+import { Menus } from "./menus";
 import { Console } from "./console";
 import "../node-monitor.css";
 import "./instances.css";
@@ -63,6 +65,7 @@ const instanceRefreshSeconds = 15;
 const tabIcons: Record<string, LucideIcon> = {
     Overview: LayoutDashboard,
     Applications: Blocks,
+    Menus: SlidersHorizontal,
     Files: FolderClosed,
     Networking: Network,
     Console: Terminal,
@@ -152,6 +155,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const tabs = [
         "Overview",
         ...(can(128) || (advanced && can(126)) ? ["Applications"] : []),
+        ...([140, 141, 142, 143].some(can) ? ["Menus"] : []),
         ...(can(132) ? ["Files"] : []),
         ...(can(134) ? ["Networking"] : []),
         ...(advanced && (can(123) || can(124) || can(125)) ? ["Console"] : []),
@@ -555,6 +559,11 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                             value="Applications"
                         >
                             <Applications {...context} />
+                        </Tabs.Content>
+                        <Tabs.Content className="guest-stack" value="Menus">
+                            {tab === "Menus" && (
+                                <Menus key={base} {...context} />
+                            )}
                         </Tabs.Content>
                         <Tabs.Content className="guest-stack" value="Console">
                             <Console {...context} />

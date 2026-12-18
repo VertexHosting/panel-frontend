@@ -7,6 +7,9 @@
     gap: 24px;
     align-items: start;
 }
+.instance-menu-view:only-child {
+    grid-column: 1 / -1;
+}
 .instance-menu-list {
     display: grid;
     gap: 4px;
@@ -38,8 +41,7 @@
     color: var(--ink);
     background: var(--line-strong);
 }
-.instance-menu-list button[aria-current] svg,
-.menu-target > svg {
+.instance-menu-list button[aria-current] svg {
     color: var(--accent);
 }
 .instance-menu-view,

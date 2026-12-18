@@ -9,7 +9,6 @@ import { KeyRound, Mail, Trash2, ChevronRight } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog } from "./common";
 import { PageHeader } from "./common";
-import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
 export function ProfileSettings() {
     const { user, access, setUser } = useAuth();
@@ -200,29 +199,33 @@ export function Preferences() {
                 title="Preferences"
                 description="Settings for this browser."
             />
-            <section className="settings-row">
-                <div>
-                    <h2>Advanced instance controls</h2>
-                    <p className="muted">
-                        Show the guest shell, logs, agent tools and advanced
-                        file actions.
-                    </p>
-                </div>
-                <Label className="toggle">
-                    <Switch checked={advanced} onCheckedChange={setAdvanced} />
-                    <span>Advanced</span>
-                </Label>
-            </section>
-            <section className="settings-row">
-                <div>
-                    <h2>Reduce motion</h2>
-                    <p className="muted">
-                        Limit interface animations. Your system preference is
-                        always respected.
-                    </p>
-                </div>
-                <Label className="toggle">
+            <div className="settings-group">
+                <section className="settings-row">
+                    <div>
+                        <h2 id="advanced-controls">
+                            Advanced instance controls
+                        </h2>
+                        <p className="muted">
+                            Show the guest shell, logs, agent tools, technical
+                            details and extra file actions.
+                        </p>
+                    </div>
                     <Switch
+                        aria-labelledby="advanced-controls"
+                        checked={advanced}
+                        onCheckedChange={setAdvanced}
+                    />
+                </section>
+                <section className="settings-row">
+                    <div>
+                        <h2 id="reduce-motion">Reduce motion</h2>
+                        <p className="muted">
+                            Limit interface animations. Your system preference
+                            is always respected.
+                        </p>
+                    </div>
+                    <Switch
+                        aria-labelledby="reduce-motion"
                         checked={reduced}
                         onCheckedChange={(checked) => {
                             setReduced(checked);
@@ -237,9 +240,8 @@ export function Preferences() {
                                 String(checked);
                         }}
                     />
-                    <span>Reduce motion</span>
-                </Label>
-            </section>
+                </section>
+            </div>
         </>
     );
 }

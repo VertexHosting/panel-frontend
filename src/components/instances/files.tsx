@@ -1,13 +1,8 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence } from "motion/react";
-import {
-    FilePlus2,
-    FolderPlus,
-    ArrowUp,
-    RefreshCw,
-    Upload,
-} from "lucide-react";
+import { FilePlus2, FolderPlus, Plus, RefreshCw, Upload } from "lucide-react";
 import { FilePath, FileTable, type Entry, names } from "./file-table";
 import "./files.css";
 import { toast } from "sonner";
@@ -18,10 +13,20 @@ import { field, optional, guestUrl, type GuestContext } from "@/lib/instances";
 import { primaryApplication, type App } from "./applications";
 import { Form, Text, Toggle } from "./forms";
 import { Button } from "../ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import { Input } from "../ui/input";
-import { Label } from "../ui/label";
 import { NativeSelect } from "../ui/native-select";
 import { ErrorNotice, Skeleton } from "../common";
+
+const FileEditor = dynamic(() => import("./file-editor"), {
+    ssr: false,
+    loading: () => <Skeleton />,
+});
 
 async function transfer(
     url: string,
@@ -134,10 +139,9 @@ function FileBrowser({
     const join = (name: string) => (dir === "/" ? "" : dir) + "/" + name;
     const target = entry ? join(entry.name) : dir;
     const list = useData<{ entries: Entry[] }>(path + query(dir));
+    const showEditor = action === "edit" || action === "view";
     const text = useData<{ text: string }>(
-        action === "edit" || action === "view"
-            ? path + "/text" + query(target)
-            : null,
+        showEditor ? path + "/text" + query(target) : null,
     );
     const write = can(133);
     const open = (a: string, file?: Entry) => {
@@ -180,11 +184,13 @@ function FileBrowser({
         try {
             const overwrite = !!data.get("overwrite");
             if (action === "edit") {
-                if (!text.data) throw new Error("Wait for the file to load.");
+                const content = data.get("content");
+                if (!text.data || text.error || typeof content !== "string")
+                    throw new Error("Wait for the file to load.");
                 await api(
                     path + "/text" + query(target, { overwrite: "true" }),
                     "PUT",
-                    { text: String(data.get("content")) },
+                    { text: content },
                 );
             } else if (action === "upload") {
                 const file = data.get("upload") as File;
@@ -258,18 +264,31 @@ function FileBrowser({
                 </div>
                 {write && (
                     <div className="guest-tools">
-                        <Button
-                            className="secondary"
-                            onClick={() => open("mkdir")}
-                        >
-                            <FolderPlus /> New folder
-                        </Button>
-                        <Button
-                            className="secondary"
-                            onClick={() => open("create")}
-                        >
-                            <FilePlus2 /> New file
-                        </Button>
+                        <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
+                                <Button className="secondary">
+                                    <Plus /> New
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                className="menu-content file-new-menu"
+                                align="start"
+                                sideOffset={6}
+                            >
+                                <DropdownMenuItem
+                                    className="menu-item"
+                                    onSelect={() => open("create")}
+                                >
+                                    <FilePlus2 /> New file
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    className="menu-item"
+                                    onSelect={() => open("mkdir")}
+                                >
+                                    <FolderPlus /> New folder
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                         <Button onClick={() => open("upload")}>
                             <Upload /> Upload
                         </Button>
@@ -277,16 +296,6 @@ function FileBrowser({
                 )}
             </div>
             <div className="file-location">
-                <Button
-                    className="icon-button"
-                    disabled={dir === "/"}
-                    aria-label="Parent folder"
-                    onClick={() =>
-                        navigate(dir.slice(0, dir.lastIndexOf("/")) || "/")
-                    }
-                >
-                    <ArrowUp />
-                </Button>
                 <FilePath dir={dir} navigate={navigate} />
                 <Button
                     aria-label="Refresh files"
@@ -336,14 +345,29 @@ function FileBrowser({
                                   ? "Done"
                                   : names[action]
                         }
-                        wide={["edit", "view"].includes(action)}
                         confirmation={
                             action === "delete" ? entry?.name : undefined
                         }
                         onClose={() => setAction("")}
                         submit={submit}
                     >
-                        <code>{target}</code>
+                        {showEditor ? (
+                            <div className="file-editor" inert={saving}>
+                                {text.error ? (
+                                    <ErrorNotice message={text.error} />
+                                ) : text.data ? (
+                                    <FileEditor
+                                        path={target}
+                                        value={text.data.text}
+                                        readOnly={action === "view"}
+                                    />
+                                ) : (
+                                    <Skeleton />
+                                )}
+                            </div>
+                        ) : (
+                            <code>{target}</code>
+                        )}
                         {action === "upload" && (
                             <Input type="file" name="upload" required />
                         )}
@@ -397,25 +421,6 @@ function FileBrowser({
                                 label="Overwrite existing file"
                             />
                         )}
-                        {["edit", "view"].includes(action) &&
-                            (text.loading ? (
-                                <Skeleton />
-                            ) : text.error ? (
-                                <ErrorNotice message={text.error} />
-                            ) : (
-                                text.data && (
-                                    <Label>
-                                        UTF-8
-                                        <textarea
-                                            className="guest-editor"
-                                            readOnly={action === "view"}
-                                            name="content"
-                                            spellCheck={false}
-                                            defaultValue={text.data.text}
-                                        />
-                                    </Label>
-                                )
-                            ))}
                         {saving && progress && (
                             <small role="status">{progress}</small>
                         )}

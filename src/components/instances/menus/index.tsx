@@ -3,12 +3,10 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import {
-    AppWindow,
     Check,
     Pencil,
     Plus,
     RefreshCw,
-    Server,
     SlidersHorizontal,
 } from "lucide-react";
 import { useData } from "@/lib/data";
@@ -70,12 +68,8 @@ export function Menus({ base, row, can }: GuestContext) {
                     canScript={can(123)}
                     target={
                         <div className="guest-tools menu-target">
-                            {app ? (
-                                <AppWindow size={17} />
-                            ) : (
-                                <Server size={17} />
-                            )}
-                            {apps.data?.length ? (
+                            {apps.data &&
+                            apps.data.length + Number(instance) > 1 ? (
                                 <NativeSelect
                                     aria-label="Menu target"
                                     value={app?.id ?? ""}
@@ -95,7 +89,11 @@ export function Menus({ base, row, can }: GuestContext) {
                                     ))}
                                 </NativeSelect>
                             ) : (
-                                <strong>Instance · {row.name}</strong>
+                                <strong>
+                                    {app
+                                        ? "Application · " + app.name
+                                        : "Instance · " + row.name}
+                                </strong>
                             )}
                         </div>
                     }
@@ -134,7 +132,7 @@ function Collection({ root, list, canEdit, canUse, canScript, target }: Props) {
                                 onClick={() => edit(!editing)}
                             >
                                 {editing ? <Check /> : <Pencil />}{" "}
-                                {editing ? "Done" : "Edit menus"}
+                                {editing ? "Done" : "Edit"}
                             </Button>
                         )}
                         {(manage || !active) && (
@@ -160,23 +158,27 @@ function Collection({ root, list, canEdit, canUse, canScript, target }: Props) {
                 </section>
             ) : (
                 <div className="instance-menu-layout">
-                    <nav
-                        aria-label="Custom menus"
-                        className="instance-menu-list"
-                    >
-                        {menus.data?.map((menu) => (
-                            <button
-                                key={menu.id}
-                                aria-current={
-                                    active.id === menu.id ? "true" : undefined
-                                }
-                                onClick={() => select(menu.id)}
-                            >
-                                <SlidersHorizontal size={15} />{" "}
-                                <span>{menu.name}</span>
-                            </button>
-                        ))}
-                    </nav>
+                    {menus.data && menus.data.length > 1 && (
+                        <nav
+                            aria-label="Custom menus"
+                            className="instance-menu-list"
+                        >
+                            {menus.data.map((menu) => (
+                                <button
+                                    key={menu.id}
+                                    aria-current={
+                                        active.id === menu.id
+                                            ? "true"
+                                            : undefined
+                                    }
+                                    onClick={() => select(menu.id)}
+                                >
+                                    <SlidersHorizontal size={15} />{" "}
+                                    <span>{menu.name}</span>
+                                </button>
+                            ))}
+                        </nav>
+                    )}
                     <MenuView
                         key={active.id}
                         path={root + "/" + active.id}

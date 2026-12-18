@@ -24,7 +24,7 @@ export function ResourceUsage({ reading }: { reading?: Reading }) {
         .map(([, traffic]) => traffic);
 
     return (
-        <section className="guest-card overview-resources">
+        <section className="guest-stack overview-resources">
             <h2>Resources</h2>
             <Metric
                 icon={Cpu}

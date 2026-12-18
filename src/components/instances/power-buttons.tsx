@@ -15,6 +15,7 @@ const actions = [
 
 export function PowerButtons({
     target,
+    groupLabel,
     pending,
     disabled,
     state,
@@ -23,6 +24,7 @@ export function PowerButtons({
     onAction,
 }: {
     target: string;
+    groupLabel?: string;
     pending?: PowerAction;
     disabled: boolean;
     state?: string;
@@ -35,15 +37,22 @@ export function PowerButtons({
         state?.toLowerCase() ?? "",
     );
 
+    const visible = actions.filter(({ action }) => {
+        if (action !== "stop" && !canStart) return false;
+        if (action !== "start" && !canStop) return false;
+        if (pending === action) return true;
+        return action === "start" ? !running : !stopped;
+    });
+    if (!visible.length) return null;
+
     return (
         <div
             className="guest-tools"
             role="group"
             aria-label={target + " power"}
         >
-            {actions.map(({ action, label, progress, icon: Icon }) => {
-                if (action !== "stop" && !canStart) return null;
-                if (action !== "start" && !canStop) return null;
+            {groupLabel && <small>{groupLabel}</small>}
+            {visible.map(({ action, label, progress, icon: Icon }) => {
                 const loading = pending === action;
                 return (
                     <Button
@@ -52,11 +61,7 @@ export function PowerButtons({
                         title={label + " " + target}
                         aria-label={label + " " + target}
                         aria-busy={loading}
-                        disabled={
-                            disabled ||
-                            !!pending ||
-                            (action === "start" ? running : stopped)
-                        }
+                        disabled={disabled || !!pending}
                         onClick={() => onAction(action)}
                     >
                         {loading ? <LoaderCircle className="spin" /> : <Icon />}

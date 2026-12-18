@@ -246,51 +246,27 @@ export function Applications({ base, can, advanced }: GuestContext) {
     };
     return (
         <>
-            {advanced && can(126) && (
-                <section className="guest-card">
-                    <div className="guest-bar">
-                        <div>
-                            <h2>vNode Agent</h2>
-                            <small>
-                                {agent.data
-                                    ? [
-                                          agent.data.state,
-                                          agent.data.version,
-                                          agent.data.protocol
-                                              ? "Protocol " +
-                                                agent.data.protocol
-                                              : null,
-                                      ]
-                                          .filter(Boolean)
-                                          .join(" · ")
-                                    : agent.error || "Checking…"}
-                            </small>
-                        </div>
-                        {can(127) && (
-                            <div className="guest-tools">
-                                {["install", "update", "repair", "remove"].map(
-                                    (a) => (
-                                        <Button
-                                            className="secondary"
-                                            disabled={busy}
-                                            key={a}
-                                            onClick={() =>
-                                                setDialog("agent/" + a)
-                                            }
-                                        >
-                                            {a[0].toUpperCase() + a.slice(1)}
-                                        </Button>
-                                    ),
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </section>
-            )}
             {can(128) && (
                 <section className="guest-card">
-                    <div className="guest-bar">
-                        <h2>Applications</h2>
+                    <div className="guest-bar application-heading">
+                        {app && list.data && list.data.length > 1 ? (
+                            <NativeSelect
+                                aria-label="Select application"
+                                value={app.id}
+                                onChange={(e) => {
+                                    setSelected(e.target.value);
+                                    setConsole(false);
+                                }}
+                            >
+                                {list.data.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.config.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        ) : app ? (
+                            <h2>{app.config.name}</h2>
+                        ) : null}
                         {can(129) && (
                             <Button onClick={() => setDialog("new")}>
                                 Add application
@@ -309,21 +285,6 @@ export function Applications({ base, can, advanced }: GuestContext) {
                         <p className="muted">No managed applications</p>
                     ) : (
                         <>
-                            <NativeSelect
-                                aria-label="Select application"
-                                value={app.id}
-                                onChange={(e) => {
-                                    setSelected(e.target.value);
-                                    setConsole(false);
-                                }}
-                            >
-                                {list.data?.map((item) => (
-                                    <option key={item.id} value={item.id}>
-                                        {item.config.name}
-                                        {item.primary && " · Primary"}
-                                    </option>
-                                ))}
-                            </NativeSelect>
                             <div className="guest-bar">
                                 <div>
                                     <strong>
@@ -331,7 +292,11 @@ export function Applications({ base, can, advanced }: GuestContext) {
                                     </strong>
                                     {state?.exit_code != null &&
                                         " · Exit " + state.exit_code}
-                                    <code>{app.config.working_directory}</code>
+                                    {advanced && (
+                                        <code>
+                                            {app.config.working_directory}
+                                        </code>
+                                    )}
                                 </div>
                                 {current?.primary ? (
                                     <span className="primary-app">
@@ -421,6 +386,47 @@ export function Applications({ base, can, advanced }: GuestContext) {
                     application={app.config.name}
                     path={target + "/console"}
                 />
+            )}
+            {advanced && can(126) && (
+                <details className="guest-json">
+                    <summary>vNode Agent</summary>
+                    <div className="guest-bar">
+                        <div>
+                            <small>
+                                {agent.data
+                                    ? [
+                                          agent.data.state,
+                                          agent.data.version,
+                                          agent.data.protocol
+                                              ? "Protocol " +
+                                                agent.data.protocol
+                                              : null,
+                                      ]
+                                          .filter(Boolean)
+                                          .join(" · ")
+                                    : agent.error || "Checking…"}
+                            </small>
+                        </div>
+                        {can(127) && (
+                            <div className="guest-tools">
+                                {["install", "update", "repair", "remove"].map(
+                                    (a) => (
+                                        <Button
+                                            className="secondary"
+                                            disabled={busy}
+                                            key={a}
+                                            onClick={() =>
+                                                setDialog("agent/" + a)
+                                            }
+                                        >
+                                            {a[0].toUpperCase() + a.slice(1)}
+                                        </Button>
+                                    ),
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </details>
             )}
             <AnimatePresence>
                 {dialog === "new" || dialog === "edit" ? (

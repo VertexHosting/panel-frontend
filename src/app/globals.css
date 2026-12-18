@@ -1132,38 +1132,24 @@ form > button:last-child {
 .security-section > p {
     margin-top: 9px;
 }
-.settings-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    border-top: 1px solid var(--line);
-    padding: 28px 0;
-}
-.settings-row p {
-    margin-top: 8px;
-    max-width: 54ch;
-}
-.toggle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    white-space: nowrap;
-}
-.toggle span {
-    font-size: 12px;
-}
+.settings-row,
 .session-row {
     display: flex;
     align-items: center;
     gap: 18px;
-    padding: 22px;
-    border-bottom: 1px solid var(--line);
+    padding: 20px 24px;
     overflow-wrap: anywhere;
-    background: var(--surface);
-    margin-bottom: 10px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
+}
+.settings-row + .settings-row,
+.session-row + .session-row {
+    border-top: 1px solid var(--line);
+}
+.settings-row {
+    justify-content: space-between;
+}
+.settings-row p {
+    margin-top: 6px;
+    max-width: 54ch;
 }
 .session-row > svg {
     color: #6d7892;
@@ -1693,10 +1679,6 @@ form > button:last-child {
     .audit-row time {
         padding-left: 31px;
         width: 100%;
-    }
-    .settings-row {
-        align-items: flex-start;
-        flex-direction: column;
     }
     .session-row {
         flex-wrap: wrap;
@@ -2731,12 +2713,6 @@ form > .password-visibility {
 .settings-disclosure.destructive .settings-glyph {
     color: #f08e98;
 }
-.account-main .settings-row {
-    background: var(--surface);
-    padding: 24px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-}
 .account-main .settings-row h2 {
     font-size: 14px;
 }
@@ -2824,9 +2800,6 @@ form > .password-visibility {
     .account-main .settings-row {
         align-items: flex-start;
         padding: 20px;
-    }
-    .settings-row .toggle > span {
-        display: none;
     }
     .resource-row {
         gap: 12px;

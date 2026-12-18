@@ -63,11 +63,9 @@ html[data-appearance="cloud"] {
             .files-empty,
             .bp-list,
             .bp-guide,
-            .session-row,
             .resource-list,
             .system-role-card,
-            .empty-state,
-            .guest-json
+            .empty-state
         ),
     & .panel-frame[data-section="Help"] article {
         background: var(--surface);
@@ -83,7 +81,6 @@ html[data-appearance="cloud"] {
             .guest-card,
             .surface-panel,
             .node-facts,
-            .guest-json,
             .empty-state,
             .telemetry-table
         ) {

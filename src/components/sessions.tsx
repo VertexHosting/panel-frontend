@@ -30,7 +30,6 @@ export function Sessions({ onSignedOut }: { onSignedOut: () => void }) {
         <>
             <PageHeader
                 title="Active sessions"
-                description="Manage the devices signed in to your account."
                 actions={
                     allowed(access, 9) && sessions.data?.length ? (
                         <Button
@@ -50,30 +49,33 @@ export function Sessions({ onSignedOut }: { onSignedOut: () => void }) {
                     retry={sessions.refresh}
                 />
             ) : sessions.data?.length ? (
-                sessions.data.map((session) => (
-                    <div className="session-row" key={session.id}>
-                        <Monitor size={20} />
-                        <div className="session-info">
-                            <strong>
-                                {session.created_from_user_agent ??
-                                    "Unknown device"}
-                            </strong>
-                            <p className="muted">
-                                {session.created_from_ip ?? "Unknown location"}{" "}
-                                · Last active {date(session.last_used_at)}
-                            </p>
-                            {session.current && <Badge>This device</Badge>}
+                <div className="settings-group">
+                    {sessions.data.map((session) => (
+                        <div className="session-row" key={session.id}>
+                            <Monitor size={20} />
+                            <div className="session-info">
+                                <strong>
+                                    {session.created_from_user_agent ??
+                                        "Unknown device"}
+                                </strong>
+                                <p className="muted">
+                                    {session.created_from_ip ??
+                                        "Unknown location"}{" "}
+                                    · Last active {date(session.last_used_at)}
+                                </p>
+                                {session.current && <Badge>This device</Badge>}
+                            </div>
+                            {allowed(access, 8) && (
+                                <Button
+                                    className="secondary"
+                                    onClick={() => setTarget(session)}
+                                >
+                                    Sign out
+                                </Button>
+                            )}
                         </div>
-                        {allowed(access, 8) && (
-                            <Button
-                                className="secondary"
-                                onClick={() => setTarget(session)}
-                            >
-                                Sign out
-                            </Button>
-                        )}
-                    </div>
-                ))
+                    ))}
+                </div>
             ) : (
                 <Empty
                     title="No active sessions"

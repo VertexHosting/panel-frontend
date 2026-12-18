@@ -413,7 +413,6 @@ html[data-appearance="desktop"] {
         border-radius: 11px;
     }
     & .session-row {
-        margin-bottom: 6px;
         padding: 16px 20px;
     }
     & .file-browser tbody tr:nth-child(even):not(:hover, :focus-within) {

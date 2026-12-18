@@ -16,6 +16,7 @@ import {
     FolderClosed,
     Network,
     Terminal,
+    Trash2,
     PackageOpen,
     Pencil,
     RefreshCw,
@@ -47,6 +48,7 @@ import {
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { BlueprintInput, useBlueprint } from "./blueprint";
@@ -64,8 +66,8 @@ const instanceRefreshSeconds = 15;
 
 const tabIcons: Record<string, LucideIcon> = {
     Overview: LayoutDashboard,
-    Applications: Blocks,
     Menus: SlidersHorizontal,
+    Applications: Blocks,
     Files: FolderClosed,
     Networking: Network,
     Console: Terminal,
@@ -152,12 +154,13 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         return <ErrorNotice message={info.error} retry={info.refresh} />;
     if (!row) return <Skeleton />;
     const context = { base, row, can, advanced, refresh };
+    const traffic = advanced ? reading?.network : undefined;
     const tabs = [
         "Overview",
-        ...(can(128) || (advanced && can(126)) ? ["Applications"] : []),
         ...([140, 141, 142, 143].some(can) ? ["Menus"] : []),
+        ...(can(128) || (advanced && can(126)) ? ["Applications"] : []),
         ...(can(132) ? ["Files"] : []),
-        ...(can(134) ? ["Networking"] : []),
+        ...(can(134) || traffic ? ["Networking"] : []),
         ...(advanced && (can(123) || can(124) || can(125)) ? ["Console"] : []),
         ...(can(121) || can(122) ? ["Provisioning"] : []),
     ];
@@ -185,11 +188,14 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         : allowed(access, ADMIN_ACCESS) && allowed(access, 112);
     const canRename = active && can(139);
     const canMove = !admin && row.can_move;
+    const canDelete = active && can(116);
+    const canForget = active && can(138) && !!status.error;
     const showAdvanced =
-        active && [120, 123, 124, 125, 126, 130, 133, 137].some(can);
+        active && [120, 123, 124, 125, 126, 128, 130, 133, 137].some(can);
+    const hasOptions = canRename || canMove || showAdvanced;
     const meta = [
         live?.type ?? row.kind,
-        live?.architecture,
+        advanced && live?.architecture,
         reading?.uptime_seconds != null && running
             ? duration(reading.uptime_seconds) + " up"
             : null,
@@ -203,18 +209,6 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                 <div className="instance-identity">
                     <div className="guest-tools">
                         <h1 data-vp="instance-name">{row.name}</h1>
-                        {canRename && (
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="icon-button"
-                                aria-label="Rename instance"
-                                title="Rename instance"
-                                onClick={() => setDialog("rename")}
-                            >
-                                <Pencil size={16} />
-                            </Button>
-                        )}
                         {canFavorite(row) && (
                             <FavoriteButton
                                 key={row.id}
@@ -261,24 +255,22 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                     className="guest-tools instance-actions"
                 >
                     {active && (can(117) || can(118)) && (
-                        <>
-                            <small>Instance</small>
-                            <PowerButtons
-                                target="instance"
-                                state={power ?? undefined}
-                                pending={pending}
-                                disabled={creating || missing}
-                                canStart={can(117)}
-                                canStop={can(118)}
-                                onAction={(action) => {
-                                    if (action === "start")
-                                        void run(action, row.name);
-                                    else setDialog(action);
-                                }}
-                            />
-                        </>
+                        <PowerButtons
+                            groupLabel="Instance"
+                            target="instance"
+                            state={power ?? undefined}
+                            pending={pending}
+                            disabled={creating || missing}
+                            canStart={can(117)}
+                            canStop={can(118)}
+                            onAction={(action) => {
+                                if (action === "start")
+                                    void run(action, row.name);
+                                else setDialog(action);
+                            }}
+                        />
                     )}
-                    {(canMove || showAdvanced) && (
+                    {(hasOptions || canDelete || canForget) && (
                         <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
                                 <Button
@@ -294,6 +286,14 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                 align="end"
                                 sideOffset={6}
                             >
+                                {canRename && (
+                                    <DropdownMenuItem
+                                        className="menu-item"
+                                        onSelect={() => setDialog("rename")}
+                                    >
+                                        <Pencil /> Rename instance
+                                    </DropdownMenuItem>
+                                )}
                                 {canMove && (
                                     <DropdownMenuItem
                                         className="menu-item"
@@ -313,6 +313,35 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                     >
                                         Advanced features
                                     </DropdownMenuCheckboxItem>
+                                )}
+                                {hasOptions && (canDelete || canForget) && (
+                                    <DropdownMenuSeparator className="menu-separator" />
+                                )}
+                                {canForget && (
+                                    <DropdownMenuItem
+                                        className="menu-item"
+                                        onSelect={() => setDialog("forget")}
+                                    >
+                                        <ServerCog /> Remove stale registration
+                                    </DropdownMenuItem>
+                                )}
+                                {canDelete && (
+                                    <DropdownMenuItem
+                                        variant="destructive"
+                                        className="menu-item instance-delete"
+                                        disabled={busy || running || creating}
+                                        onSelect={() => setDialog("delete")}
+                                    >
+                                        <Trash2 />
+                                        <span>
+                                            Delete instance
+                                            {running && (
+                                                <small>
+                                                    Stop the instance first
+                                                </small>
+                                            )}
+                                        </span>
+                                    </DropdownMenuItem>
                                 )}
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -431,7 +460,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                     />
                                 )}
                                 {(can(137) || showAddress) && (
-                                    <div className="overview-sidebar">
+                                    <div className="guest-card overview-sidebar">
                                         {showAddress && (
                                             <ConnectionAddresses
                                                 base={base}
@@ -505,12 +534,6 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                     </div>
                                 </section>
                             )}
-                            {can(137) && reading?.network && (
-                                <details className="guest-json">
-                                    <summary>Traffic by interface</summary>
-                                    <Interfaces network={reading.network} />
-                                </details>
-                            )}
                             {advanced && details.data && (
                                 <JsonDetails
                                     title="Incus configuration"
@@ -523,47 +546,29 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                     data={reading.disk_io}
                                 />
                             )}
-                            <div className="guest-tools">
-                                {can(116) && (
-                                    <Button
-                                        className="danger"
-                                        disabled={busy || running || creating}
-                                        onClick={() => setDialog("delete")}
-                                    >
-                                        Delete instance
-                                    </Button>
-                                )}
-                                {can(138) && status.error && (
-                                    <Button
-                                        className="secondary"
-                                        onClick={() => setDialog("forget")}
-                                    >
-                                        Remove stale registration
-                                    </Button>
-                                )}
-                                {can(116) && running && (
-                                    <small>
-                                        Stop the instance before deleting it.
-                                    </small>
-                                )}
-                            </div>
                         </Tabs.Content>
                         <Tabs.Content
                             className="guest-stack"
                             value="Networking"
                         >
-                            <Networking {...context} />
+                            {can(134) && <Networking {...context} />}
+                            {traffic && (
+                                <details className="guest-json">
+                                    <summary>Traffic by interface</summary>
+                                    <Interfaces network={traffic} />
+                                </details>
+                            )}
+                        </Tabs.Content>
+                        <Tabs.Content className="guest-stack" value="Menus">
+                            {tab === "Menus" && (
+                                <Menus key={base} {...context} />
+                            )}
                         </Tabs.Content>
                         <Tabs.Content
                             className="guest-stack"
                             value="Applications"
                         >
                             <Applications {...context} />
-                        </Tabs.Content>
-                        <Tabs.Content className="guest-stack" value="Menus">
-                            {tab === "Menus" && (
-                                <Menus key={base} {...context} />
-                            )}
                         </Tabs.Content>
                         <Tabs.Content className="guest-stack" value="Console">
                             <Console {...context} />

@@ -72,15 +72,14 @@ export function ConnectionAddresses({
     if (!result.data) return <Skeleton />;
     const ports = result.data.ports.filter((item) => item.port);
     return (
-        <section className="guest-card overview-addresses">
+        <section className="guest-stack overview-addresses">
             <div className="guest-bar">
                 <h2>Connection</h2>
-                <Button className="text-button" onClick={open}>
-                    {ports.length > 2
-                        ? "View all (" + ports.length + ")"
-                        : "Networking"}
-                    <ArrowUpRight />
-                </Button>
+                {ports.length > 2 && (
+                    <Button className="text-button" onClick={open}>
+                        View all ({ports.length}) <ArrowUpRight />
+                    </Button>
+                )}
             </div>
             {!ports.length && (
                 <span className="muted">No public ports assigned</span>

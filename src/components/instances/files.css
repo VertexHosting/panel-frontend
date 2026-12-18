@@ -195,8 +195,101 @@
         padding-inline: 8px;
     }
 }
-@container (max-width: 390px) {
-    .file-tools .guest-tools button svg {
-        display: none;
+.menu-content.file-new-menu {
+    min-width: max(160px, var(--radix-dropdown-menu-trigger-width));
+}
+
+html .vertex-dialog:has(.file-editor) {
+    display: flex;
+    flex-direction: column;
+    width: min(94vw, 1500px);
+    max-width: none;
+    height: 92dvh;
+    max-height: none;
+    overflow: hidden;
+    gap: 16px;
+}
+.vertex-dialog:has(.file-editor) :is(.dialog-heading, .dialog-actions) {
+    margin: 0;
+}
+.guest-form:has(.file-editor),
+.guest-form fieldset:has(.file-editor),
+.file-editor {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+}
+.file-editor {
+    gap: 10px;
+}
+.file-editor-info {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+.file-editor-info code {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+    color: var(--ink);
+}
+.file-editor-content {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+}
+.file-editor-content:focus-within {
+    border-color: var(--focus);
+}
+.file-editor .cm-editor {
+    height: 100%;
+    background: #141418;
+    color: #e4e4ea;
+    outline: none;
+}
+.file-editor .cm-scroller {
+    font:
+        14px/1.65 ui-monospace,
+        "SFMono-Regular",
+        Menlo,
+        monospace;
+    overscroll-behavior: contain;
+}
+.file-editor .cm-gutters {
+    color: #878792;
+    background: #19191e;
+    border-right: 1px solid #ffffff0d;
+}
+.file-editor .cm-activeLine,
+.file-editor .cm-activeLineGutter {
+    background: #ffffff0a;
+}
+.file-editor .cm-content {
+    padding-block: 12px;
+}
+.file-editor .cm-line {
+    padding-inline: 12px;
+}
+
+@media (max-width: 720px), (max-height: 540px) {
+    html .vertex-dialog:has(.file-editor) {
+        width: 100vw;
+        height: 100dvh;
+        border: none;
+        border-radius: 0;
+        padding: 14px;
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+        gap: 10px;
+    }
+    .file-editor .cm-scroller {
+        font-size: 16px;
     }
 }

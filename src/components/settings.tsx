@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useAdvanced } from "@/lib/instances";
 import { AccountForm } from "./account-form";
+import { ApiKeys } from "./api-keys";
 import { Sessions } from "./sessions";
 import { useAuth, allowed } from "@/lib/auth";
 import { AnimatePresence } from "motion/react";
@@ -82,7 +83,7 @@ export function SecuritySettings() {
                           type: "password",
                       },
                   ],
-                  hint: "Use at least 15 characters. Changing your password signs out all devices.",
+                  hint: "Use at least 15 characters. Changing your password signs out all devices and revokes your API keys.",
               }
             : editing === "email"
               ? {
@@ -96,7 +97,7 @@ export function SecuritySettings() {
                             type: "password",
                         },
                     ],
-                    hint: "We’ll send a confirmation link to your new email address.",
+                    hint: "We’ll send a confirmation link to your new email address. Confirming it signs out all devices and revokes your API keys.",
                 }
               : {
                     title: "Delete account",
@@ -149,6 +150,7 @@ export function SecuritySettings() {
                     )}
                 </div>
             </section>
+            <ApiKeys />
             {allowed(access, 6) && (
                 <section className="account-group">
                     <h2>Account</h2>

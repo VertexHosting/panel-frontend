@@ -15,6 +15,8 @@ import {
     Skeleton,
 } from "@/components/common";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
     AccountEditor,
     Status,
@@ -64,6 +66,7 @@ function AccountDetails({
         "profile" | "delete" | "disable" | "enable" | "reset" | null
     >(null);
     const [resending, setResending] = useState(false);
+    const [softDelete, setSoftDelete] = useState(false);
     const path = "/users/" + account.id;
     const self = user.id === account.id;
     const disabled = !!account.acc_disabled_at;
@@ -175,8 +178,7 @@ function AccountDetails({
                                         <div>
                                             Email link
                                             <small>
-                                                Replaces the previous link of
-                                                this type.
+                                                Replaces the previous verification link.
                                             </small>
                                         </div>
                                         <Button
@@ -228,7 +230,10 @@ function AccountDetails({
                                         </div>
                                         <Button
                                             className="danger"
-                                            onClick={() => setEditor("delete")}
+                                            onClick={() => {
+                                                setSoftDelete(false);
+                                                setEditor("delete");
+                                            }}
                                         >
                                             Delete
                                         </Button>
@@ -270,20 +275,48 @@ function AccountDetails({
                         onClose={() => setEditor(null)}
                     />
                 )}
-                {editor === "delete" && (
+                {editor === "delete" && can(44) && (
                     <Confirm
                         key="delete"
                         title={"Delete " + name + "?"}
-                        description="This removes roles, sessions and workspace memberships. Personal instances will stay on their vNodes without an owner. The username and email will remain reserved."
+                        description="This ends all sessions and removes roles and workspace memberships. Personal instances stay on their vNodes without an owner."
                         confirmation={account.username}
-                        action="Delete account"
+                        action={
+                            softDelete ? "Soft delete" : "Delete permanently"
+                        }
                         onClose={() => setEditor(null)}
                         onConfirm={async () => {
-                            await api(path, "DELETE");
-                            toast.success("Account deleted");
+                            await api(path, "DELETE", undefined, {
+                                soft_delete: softDelete,
+                            });
+                            toast.success(
+                                softDelete
+                                    ? "Account soft deleted"
+                                    : "Account permanently deleted",
+                            );
                             router.replace("/admin/users");
                         }}
-                    />
+                    >
+                        <div className="creation-option account-delete-option">
+                            <Label className="guest-toggle">
+                                Soft delete
+                                <Switch
+                                    checked={softDelete}
+                                    onCheckedChange={setSoftDelete}
+                                    aria-describedby="delete-mode-hint"
+                                />
+                            </Label>
+                            <p
+                                className="muted"
+                                id="delete-mode-hint"
+                                aria-live="polite"
+                            >
+                                {softDelete
+                                    ? "Keep the account record and reserve the username and email."
+                                    : "Permanently remove the account record and free up the username and email for reuse."}
+                            </p>
+                        </div>
+                    </Confirm>
                 )}
                 {(editor === "disable" || editor === "enable") && (
                     <Confirm

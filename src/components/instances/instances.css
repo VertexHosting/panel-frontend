@@ -644,6 +644,10 @@
 .instance-actions:empty {
     display: none;
 }
+.guest-item[data-suspended="true"] .guest-icon {
+    --icon-from: #ffb05e;
+    --icon-to: #c7551e;
+}
 .guest-card.instance-maintenance {
     min-height: clamp(340px, 50svh, 480px);
     margin-top: 12px;
@@ -663,7 +667,10 @@
     background: color-mix(in srgb, currentColor 10%, transparent);
     border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
 }
-.instance-maintenance h2 {
+[data-vp="instance-suspended"] .maintenance-icon {
+    color: #ffbd55;
+}
+.instance-maintenance :is(h1, h2) {
     font-size: clamp(21px, 2vw, 26px);
     letter-spacing: -0.035em;
     line-height: 1.2;

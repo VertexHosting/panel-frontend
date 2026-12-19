@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { DeploymentPolicy } from "./api";
 import { useData } from "@/lib/data";
 
 type Reading = number | null;
@@ -34,7 +35,19 @@ export type Health = {
     storage_available: boolean;
 };
 
+export type NodeSummary = DeploymentPolicy & {
+    health?: Health;
+    load_offset: number;
+    load_score?: number;
+    placement_score?: number;
+};
+
+export function signedOffset(offset: number) {
+    return offset > 0 ? "+" + offset : String(offset);
+}
+
 export type Point = {
+    load_score: Reading;
     checked_at: string;
     sampled_at_ms: Reading;
     status: Health["status"];
@@ -47,6 +60,7 @@ export type Point = {
 };
 
 export type Host = {
+    load: { score: number; cpu: number; memory: number; disk: number } | null;
     cpu: {
         model: string | null;
         architecture: string;
@@ -76,6 +90,8 @@ export type Host = {
 };
 
 export type Report = {
+    load_offset: number;
+    placement_score: Reading;
     health: Health;
     sample: { sampled_at_ms: number; host: Host } | null;
     history: Point[];

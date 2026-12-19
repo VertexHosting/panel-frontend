@@ -7,8 +7,26 @@ export type LocationOption = {
     slug: string;
     description: string | null;
     color_hex: string | null;
+    country_code: string | null;
+    city: string | null;
+    region: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    timezone: string | null;
+    datacenter: string | null;
+    provider: string | null;
+    position: number;
+    is_public: boolean;
+    accepts_deployments: boolean;
+    has_eligible_nodes?: boolean;
     created_at: string;
 };
+export function locationPause(location: LocationOption) {
+    if (location.accepts_deployments === false) return "Deployments paused";
+    if (location.has_eligible_nodes === false) return "No eligible vNodes";
+    return null;
+}
+
 export function useLocations(enabled: boolean) {
     const [data, setData] = useState<{ locations: LocationOption[] } | null>(
         null,

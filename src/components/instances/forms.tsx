@@ -17,6 +17,7 @@ export function Form({
     children,
     onClose,
     submit,
+    onChange,
     wide = false,
     disabled = false,
     confirmation,
@@ -27,7 +28,8 @@ export function Form({
     action: string;
     children: ReactNode;
     onClose: () => void;
-    submit: (data: FormData) => Promise<void>;
+    submit: (data: FormData) => Promise<void | false>;
+    onChange?: () => void;
     wide?: boolean;
     disabled?: boolean;
     confirmation?: string;
@@ -45,6 +47,7 @@ export function Form({
             }}
         >
             <form
+                onChange={onChange}
                 className={"guest-form" + (wide ? " guest-wide" : "")}
                 onSubmit={async (e) => {
                     e.preventDefault();
@@ -53,8 +56,7 @@ export function Form({
                     setBusy(true);
                     setError("");
                     try {
-                        await submit(data);
-                        onClose();
+                        if ((await submit(data)) !== false) onClose();
                     } catch (err) {
                         setError((err as Error).message);
                     } finally {

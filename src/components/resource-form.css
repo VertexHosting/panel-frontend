@@ -1,0 +1,46 @@
+.vertex-dialog form label.resource-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+.resource-toggle small {
+    display: block;
+    margin-top: 4px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+.resource-toggle [role="switch"] {
+    flex-shrink: 0;
+}
+.resource-group {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+}
+.resource-edit .resource-group + .resource-group {
+    margin-top: 16px;
+}
+.resource-group summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+}
+.resource-group > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+.resource-group > div > label {
+    min-width: 0;
+    margin: 0;
+}
+.resource-group label:has(textarea) {
+    grid-column: 1 / -1;
+}
+@media (max-width: 480px) {
+    .resource-group > div {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

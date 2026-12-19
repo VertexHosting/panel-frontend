@@ -1,17 +1,19 @@
 "use client";
 
-import { Activity, Cpu, HardDrive, MemoryStick } from "lucide-react";
+import { Activity, Cpu, Gauge, HardDrive, MemoryStick } from "lucide-react";
 import {
     bytes,
     duration,
     percent,
     usage,
     sampleTime,
+    signedOffset,
     type Host,
     type Point,
     type Report,
     type Traffic,
 } from "@/lib/node-telemetry";
+import { NodeLoadInfo } from "./node-load-info";
 
 export function Interfaces({
     network,
@@ -64,9 +66,12 @@ export function Interfaces({
 function Trend({
     history,
     metric,
+    loadOffset = 0,
 }: {
     history: Point[];
-    metric: "cpu" | "memory" | "pool_disk_bytes" | "pool_used_bytes";
+    loadOffset?: number;
+    metric:
+        "load_score" | "cpu" | "memory" | "pool_disk_bytes" | "pool_used_bytes";
 }) {
     const start = Date.parse(history[0]?.checked_at);
     const span = Date.parse(history.at(-1)?.checked_at ?? "") - start;
@@ -81,16 +86,22 @@ function Trend({
         ? (metric === "pool_used_bytes" ? "Pool usage" : "Guest disk usage") +
           ", peak " +
           bytes(peak)
-        : metric + " usage over recent checks, scale 0 to 100 percent";
+        : metric === "load_score"
+          ? loadOffset
+              ? "vNode load with the current offset, scale 0 to 100"
+              : "Raw vNode load over recent checks, scale 0 to 100"
+          : metric + " usage over recent checks, scale 0 to 100 percent";
     let previous = 0;
     const points = history
         .map((point) => {
-            const value = point[metric];
+            const reading = point[metric];
             const time = Date.parse(point.checked_at);
-            if (value == null) {
+            if (reading == null) {
                 previous = 0;
                 return "";
             }
+            const value =
+                metric === "load_score" ? reading + loadOffset : reading;
             const move = !previous || time - previous > 90000;
             previous = time;
             return (
@@ -148,6 +159,7 @@ function Headroom({ host }: { host: Host }) {
                     <thead>
                         <tr>
                             <th>Resource</th>
+                            <th>Load</th>
                             <th>Guest use</th>
                             <th>Measured</th>
                             <th>Allocated</th>
@@ -182,6 +194,9 @@ function Headroom({ host }: { host: Host }) {
                                             }[key]
                                         }
                                     </th>
+                                    <td>
+                                        {host.load ? host.load[key] + "%" : "—"}
+                                    </td>
                                     <td>{format(instances.usage[resource])}</td>
                                     <td>
                                         {instances.measured[key]} /{" "}
@@ -202,6 +217,14 @@ function Headroom({ host }: { host: Host }) {
                     </tbody>
                 </table>
             </div>
+            {host.load && (
+                <p className="muted">
+                    Load uses the higher of resource usage and allocated limits,
+                    including stopped instances. CPU usage is smoothed over a
+                    minute. The busiest resource counts for 70% of the score and
+                    the average of all three counts for 30%.
+                </p>
+            )}
             {provisioning && !provisioning.limits_complete && (
                 <p className="node-caution">
                     Some guests have missing limits. Available capacity may be
@@ -241,6 +264,7 @@ function CheckHistory({ history }: { history: Point[] }) {
                         <tr>
                             <th>Checked</th>
                             <th>Status</th>
+                            <th>Raw load</th>
                             <th>CPU</th>
                             <th>Memory</th>
                             <th>Pool used</th>
@@ -262,9 +286,12 @@ function CheckHistory({ history }: { history: Point[] }) {
                                             {point.status}
                                         </span>
                                     </td>
+                                    <td>{point.load_score ?? "—"}</td>
                                     <td>{percent(point.cpu)}</td>
                                     <td>{percent(point.memory)}</td>
-                                    <td>{bytes(point.pool_used_bytes ?? null)}</td>
+                                    <td>
+                                        {bytes(point.pool_used_bytes ?? null)}
+                                    </td>
                                     <td>
                                         {bytes(point.pool_disk_bytes)}
                                         {point.pool_disk_bytes != null &&
@@ -330,7 +357,8 @@ export function SystemReport({ report }: { report: Report }) {
                 </p>
             </>
         );
-    const { cpu, memory, storage } = host;
+    const { cpu, memory, storage, load } = host;
+    const { placement_score, load_offset } = report;
     const pool = poolReading(host);
     const metrics = [
         {
@@ -358,6 +386,19 @@ export function SystemReport({ report }: { report: Report }) {
             value: pool.value,
             detail: pool.detail,
         },
+        {
+            key: "load_score",
+            label: "vNode load",
+            icon: Gauge,
+            value: load ? (placement_score ?? load.score) + " / 100" : "—",
+            detail: !load
+                ? "No current score"
+                : placement_score == null
+                  ? "Raw load · Placement paused"
+                  : load_offset
+                    ? `Raw ${load.score} · Offset ${signedOffset(load_offset)}`
+                    : "Usage and allocations",
+        },
     ] as const;
     return (
         <>
@@ -367,13 +408,28 @@ export function SystemReport({ report }: { report: Report }) {
                         <span>
                             <metric.icon size={16} />
                             {metric.label}
+                            {metric.key === "load_score" && (
+                                <NodeLoadInfo report={report} />
+                            )}
                         </span>
                         <strong>{metric.value}</strong>
                         <small>{metric.detail}</small>
-                        {metric.key === "pool_disk_bytes" && pool.note ? (
+                        {metric.key === "load_score" && !load ? (
+                            <small>
+                                {host.provisioning?.limits_complete === false
+                                    ? "Some guest limits are missing."
+                                    : "Requires a recent vNode version and complete readings."}
+                            </small>
+                        ) : metric.key === "pool_disk_bytes" && pool.note ? (
                             <small>{pool.note}</small>
                         ) : (
-                            <Trend history={history} metric={metric.key} />
+                            <Trend
+                                history={history}
+                                metric={metric.key}
+                                loadOffset={
+                                    placement_score == null ? 0 : load_offset
+                                }
+                            />
                         )}
                     </div>
                 ))}
@@ -388,7 +444,7 @@ export function SystemReport({ report }: { report: Report }) {
                         ["Physical cores", cpu.physical_cores ?? "—"],
                         ["Uptime", duration(host.uptime_seconds)],
                         [
-                            "Load · 1, 5, 15 min",
+                            "Linux load average · 1, 5, 15 min",
                             host.load_average
                                 ?.map((n) => n.toFixed(2))
                                 .join(" / ") ?? "—",

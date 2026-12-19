@@ -13,6 +13,18 @@
     flex-wrap: wrap;
     justify-content: flex-end;
 }
+.node-load-summary {
+    display: grid;
+    gap: 2px;
+    margin-inline-end: 4px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-size: 13px;
+}
+.node-load-summary > span + span {
+    color: var(--muted);
+    font-size: 12px;
+}
 .node-statuses:empty {
     display: none;
 }
@@ -136,6 +148,7 @@
     overflow-wrap: anywhere;
 }
 .node-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin-top: 14px;
 }
 .node-metrics span {
@@ -151,7 +164,7 @@
 }
 .node-metrics > div > :last-child {
     margin-top: 12px;
-    height: 52px;
+    min-height: 52px;
     width: 100%;
     color: var(--accent);
 }
@@ -160,6 +173,12 @@
 }
 .node-metrics > div:nth-child(3) svg {
     color: #79d7c8;
+}
+.node-metrics .node-trend {
+    height: 52px;
+}
+.node-metrics > div:nth-child(4) svg {
+    color: #eab879;
 }
 .node-caption {
     margin-top: 10px;
@@ -225,6 +244,11 @@
 }
 .node-guest p {
     margin-bottom: 14px;
+}
+@container (max-width: 900px) {
+    .node-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 @container (max-width:780px) {
     .node-checks {

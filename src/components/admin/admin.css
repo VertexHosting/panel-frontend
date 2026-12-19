@@ -130,6 +130,28 @@
     min-width: 0;
     flex: 1 1 150px;
 }
+.vertex-dialog:has(.account-delete-option) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    overflow-wrap: anywhere;
+
+    & [data-slot="alert-dialog-header"] {
+        justify-items: start;
+        gap: 8px;
+    }
+    & [data-slot="alert-dialog-description"],
+    & > label,
+    & .dialog-actions {
+        margin: 0;
+    }
+    & .guest-toggle {
+        justify-content: space-between;
+    }
+    & .dialog-actions {
+        flex-wrap: wrap;
+    }
+}
 .admin-role-color {
     display: inline-block;
     width: 10px;

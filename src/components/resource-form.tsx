@@ -11,15 +11,40 @@ import {
     NativeSelectOption,
 } from "@/components/ui/native-select";
 
-import { Checkbox } from "./ui/checkbox";
-import { useEffect, useState } from "react";
+import { Switch } from "./ui/switch";
+import "./resource-form.css";
+import { LoadOffset } from "./load-offset";
+import { memo, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Dialog, Confirm, ErrorNotice } from "./common";
+
+const TimeZoneOptions = memo(function TimeZoneOptions() {
+    return (
+        <datalist id="location-timezones">
+            <option value="UTC" />
+            {Intl.supportedValuesOf?.("timeZone")?.map((zone) => (
+                <option key={zone} value={zone} />
+            ))}
+        </datalist>
+    );
+});
+
 export type Field = {
     key: string;
     label: string;
-    type?: "password" | "textarea" | "number" | "checkbox" | "color";
+    type?:
+        | "password"
+        | "textarea"
+        | "number"
+        | "checkbox"
+        | "color"
+        | "load-offset";
     required?: boolean;
+    group?: string;
+    min?: number;
+    max?: number;
+    step?: number | "any";
+    maxLength?: number;
     options?: { value: string; label: string }[];
     hint?: string;
     placeholder?: string;
@@ -52,10 +77,13 @@ export function ResourceForm({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [discarding, setDiscarding] = useState(false);
-    const dirty = fields.some(
-        (field) =>
-            String(values[field.key] ?? "") !==
-            String(initial[field.key] ?? ""),
+    const changed = (field: Field) =>
+        String(values[field.key] ?? "") !== String(initial[field.key] ?? "");
+    const dirty = fields.some(changed);
+    const timeZone = fields.find((field) => field.key === "timezone");
+    const [showTimeZones, setShowTimeZones] = useState(false);
+    const groups = Array.from(
+        new Set(fields.map((f) => f.group).filter(Boolean)),
     );
     useEffect(() => {
         if (!dirty) return;
@@ -71,6 +99,144 @@ export function ResourceForm({
         else onClose();
     }
 
+    function renderField(field: Field) {
+        if (field.type === "checkbox") {
+            return (
+                <Label key={field.key} className="resource-toggle">
+                    <span>
+                        {field.label}
+                        {field.hint && (
+                            <small className="muted">{field.hint}</small>
+                        )}
+                    </span>
+                    <Switch
+                        checked={Boolean(values[field.key])}
+                        onCheckedChange={(checked) =>
+                            setValues({ ...values, [field.key]: checked })
+                        }
+                    />
+                </Label>
+            );
+        }
+        return field.type === "load-offset" ? (
+            <LoadOffset
+                key={field.key}
+                label={field.label}
+                value={String(values[field.key] ?? 0)}
+                onChange={(value) =>
+                    setValues((prev) => ({
+                        ...prev,
+                        [field.key]: value,
+                    }))
+                }
+            />
+        ) : (
+            <Label key={field.key}>
+                {field.label}
+                {icon && !field.required && field.type === "textarea" && (
+                    <span className="optional-label">Optional</span>
+                )}
+                {field.options ? (
+                    <NativeSelect
+                        required={field.required}
+                        value={String(values[field.key] ?? "")}
+                        onChange={(event) =>
+                            setValues({
+                                ...values,
+                                [field.key]: event.target.value,
+                            })
+                        }
+                    >
+                        <NativeSelectOption value="">
+                            {field.placeholder ?? "Choose…"}
+                        </NativeSelectOption>
+                        {field.options.map((option) => (
+                            <NativeSelectOption
+                                key={option.value}
+                                value={option.value}
+                            >
+                                {option.label}
+                            </NativeSelectOption>
+                        ))}
+                    </NativeSelect>
+                ) : field.type === "textarea" ? (
+                    <Textarea
+                        placeholder={field.placeholder}
+                        value={String(values[field.key] ?? "")}
+                        onChange={(event) =>
+                            setValues({
+                                ...values,
+                                [field.key]: event.target.value,
+                            })
+                        }
+                    />
+                ) : field.type === "color" ? (
+                    <div className="color-control">
+                        <Input
+                            type="color"
+                            aria-label={field.label}
+                            value={`#${String(values[field.key] || "1c2c90")}`}
+                            onChange={(event) => {
+                                const color = event.target.value
+                                    .slice(1)
+                                    .toUpperCase();
+                                if (!values[field.key] && color === "1C2C90")
+                                    return;
+                                setValues({
+                                    ...values,
+                                    [field.key]: color,
+                                });
+                            }}
+                        />
+                        <span className="muted">
+                            {values[field.key] ? "Custom color" : "Default"}
+                        </span>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="text-button"
+                            disabled={!values[field.key]}
+                            onClick={() =>
+                                setValues({
+                                    ...values,
+                                    [field.key]: "",
+                                })
+                            }
+                        >
+                            Reset
+                        </Button>
+                    </div>
+                ) : (
+                    <Input
+                        required={field.required}
+                        placeholder={field.placeholder}
+                        type={field.type ?? "text"}
+                        min={field.min}
+                        max={field.max}
+                        step={field.step}
+                        maxLength={field.maxLength}
+                        list={
+                            field.key === "timezone"
+                                ? "location-timezones"
+                                : undefined
+                        }
+                        autoComplete={
+                            field.type === "password" ? "new-password" : "off"
+                        }
+                        value={String(values[field.key] ?? "")}
+                        onChange={(event) =>
+                            setValues({
+                                ...values,
+                                [field.key]: event.target.value,
+                            })
+                        }
+                    />
+                )}{" "}
+                {field.hint && <small className="muted">{field.hint}</small>}
+            </Label>
+        );
+    }
+
     return (
         <>
             <Dialog
@@ -80,7 +246,7 @@ export function ResourceForm({
                 onClose={close}
             >
                 <form
-                    className={icon ? "resource-create" : undefined}
+                    className={icon ? "resource-create" : "resource-edit"}
                     onSubmit={async (event) => {
                         event.preventDefault();
                         if (
@@ -92,15 +258,29 @@ export function ResourceForm({
                         setError("");
                         try {
                             const body = Object.fromEntries(
-                                fields.map((field) => [
-                                    field.key,
-                                    field.type === "checkbox"
-                                        ? Boolean(values[field.key])
-                                        : field.type === "number"
-                                          ? Number(values[field.key])
-                                          : values[field.key] ||
-                                            (field.required ? "" : null),
-                                ]),
+                                fields
+                                    .filter(
+                                        (field) =>
+                                            method !== "PATCH" ||
+                                            changed(field),
+                                    )
+                                    .map((field) => {
+                                        const value = values[field.key];
+                                        if (field.type === "checkbox")
+                                            return [field.key, Boolean(value)];
+                                        if (value == null || value === "")
+                                            return [
+                                                field.key,
+                                                field.required ? "" : null,
+                                            ];
+                                        return [
+                                            field.key,
+                                            field.type === "number" ||
+                                            field.type === "load-offset"
+                                                ? Number(value)
+                                                : value,
+                                        ];
+                                    }),
                             );
                             await api(path, method, body);
                             toast.success("Changes saved.");
@@ -113,128 +293,30 @@ export function ResourceForm({
                         }
                     }}
                 >
-                    {fields.map((field) => (
-                        <Label key={field.key}>
-                            {field.label}
-                            {icon &&
-                                !field.required &&
-                                field.type === "textarea" && (
-                                    <span className="optional-label">
-                                        Optional
-                                    </span>
-                                )}
-                            {field.options ? (
-                                <NativeSelect
-                                    required={field.required}
-                                    value={String(values[field.key] ?? "")}
-                                    onChange={(event) =>
-                                        setValues({
-                                            ...values,
-                                            [field.key]: event.target.value,
-                                        })
-                                    }
-                                >
-                                    <NativeSelectOption value="">
-                                        {field.placeholder ?? "Choose…"}
-                                    </NativeSelectOption>
-                                    {field.options.map((option) => (
-                                        <NativeSelectOption
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </NativeSelectOption>
-                                    ))}
-                                </NativeSelect>
-                            ) : field.type === "textarea" ? (
-                                <Textarea
-                                    placeholder={field.placeholder}
-                                    value={String(values[field.key] ?? "")}
-                                    onChange={(event) =>
-                                        setValues({
-                                            ...values,
-                                            [field.key]: event.target.value,
-                                        })
-                                    }
-                                />
-                            ) : field.type === "color" ? (
-                                <div className="color-control">
-                                    <Input
-                                        type="color"
-                                        aria-label={field.label}
-                                        value={`#${String(values[field.key] || "1c2c90")}`}
-                                        onChange={(event) => {
-                                            const color = event.target.value
-                                                .slice(1)
-                                                .toUpperCase();
-                                            if (
-                                                !values[field.key] &&
-                                                color === "1C2C90"
-                                            )
-                                                return;
-                                            setValues({
-                                                ...values,
-                                                [field.key]: color,
-                                            });
-                                        }}
-                                    />
-                                    <span className="muted">
-                                        {values[field.key]
-                                            ? "Custom color"
-                                            : "Default"}
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        className="text-button"
-                                        disabled={!values[field.key]}
-                                        onClick={() =>
-                                            setValues({
-                                                ...values,
-                                                [field.key]: "",
-                                            })
-                                        }
-                                    >
-                                        Reset
-                                    </Button>
-                                </div>
-                            ) : field.type === "checkbox" ? (
-                                <Checkbox
-                                    checked={Boolean(values[field.key])}
-                                    onCheckedChange={(checked) =>
-                                        setValues({
-                                            ...values,
-                                            [field.key]: checked === true,
-                                        })
-                                    }
-                                />
-                            ) : (
-                                <Input
-                                    required={field.required}
-                                    placeholder={field.placeholder}
-                                    type={field.type ?? "text"}
-                                    min={
-                                        field.type === "number" ? 0 : undefined
-                                    }
-                                    autoComplete={
-                                        field.type === "password"
-                                            ? "new-password"
-                                            : "off"
-                                    }
-                                    value={String(values[field.key] ?? "")}
-                                    onChange={(event) =>
-                                        setValues({
-                                            ...values,
-                                            [field.key]: event.target.value,
-                                        })
-                                    }
-                                />
-                            )}{" "}
-                            {field.hint && (
-                                <small className="muted">{field.hint}</small>
-                            )}
-                        </Label>
+                    {fields.filter((f) => !f.group).map(renderField)}
+                    {groups.map((group) => (
+                        <details
+                            className="resource-group"
+                            key={group}
+                            onToggle={(event) => {
+                                if (
+                                    group === timeZone?.group &&
+                                    event.currentTarget.open
+                                )
+                                    setShowTimeZones(true);
+                            }}
+                        >
+                            <summary>{group}</summary>
+                            <div>
+                                {fields
+                                    .filter((f) => f.group === group)
+                                    .map(renderField)}
+                            </div>
+                        </details>
                     ))}
+                    {timeZone && (!timeZone.group || showTimeZones) && (
+                        <TimeZoneOptions />
+                    )}
                     {confirmation && (
                         <div className="credential-confirmation">
                             <strong>This can disconnect your vNode</strong>
@@ -275,12 +357,7 @@ export function ResourceForm({
                                     confirmation &&
                                     confirmationValue !== confirmation,
                                 ) ||
-                                (method === "PATCH" &&
-                                    fields.every(
-                                        (field) =>
-                                            String(values[field.key] ?? "") ===
-                                            String(initial[field.key] ?? ""),
-                                    ))
+                                (method === "PATCH" && !dirty)
                             }
                         >
                             {busy

@@ -6,9 +6,11 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 export type PowerAction = "start" | "stop" | "restart";
+export type InstanceAction =
+    PowerAction | "force-stop" | "suspend" | "unsuspend";
 
 // Keep the in-flight action visible when navigating between panel pages.
-const actions = new Map<string, PowerAction>();
+const actions = new Map<string, InstanceAction>();
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -31,7 +33,7 @@ export function usePower(id: string, base: string) {
         () => undefined,
     );
 
-    async function run(action: PowerAction, name: string) {
+    async function run(action: InstanceAction, name: string) {
         if (actions.has(key)) return;
         actions.set(key, action);
         notify();
@@ -40,11 +42,19 @@ export function usePower(id: string, base: string) {
             const done = {
                 start: "started",
                 stop: "stopped",
+                "force-stop": "powered off",
                 restart: "restarted",
+                suspend: "suspended",
+                unsuspend: "unsuspended",
             };
             toast.success(name + " " + done[action]);
         } catch (error) {
-            toast.error("Couldn’t " + action + " " + name, {
+            if (action === "suspend" || action === "unsuspend") {
+                toast.error((error as Error).message);
+                return;
+            }
+            const verb = action === "force-stop" ? "force stop" : action;
+            toast.error("Couldn’t " + verb + " " + name, {
                 description: (error as Error).message,
             });
         } finally {

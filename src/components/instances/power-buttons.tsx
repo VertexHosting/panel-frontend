@@ -1,6 +1,6 @@
 import { LoaderCircle, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "../ui/button";
-import type { PowerAction } from "./power";
+import type { InstanceAction, PowerAction } from "./power";
 
 const actions = [
     { action: "start", label: "Start", progress: "Starting…", icon: Play },
@@ -25,7 +25,7 @@ export function PowerButtons({
 }: {
     target: string;
     groupLabel?: string;
-    pending?: PowerAction;
+    pending?: InstanceAction;
     disabled: boolean;
     state?: string;
     canStart?: boolean;

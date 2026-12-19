@@ -11,8 +11,10 @@ import {
     duration,
     percent,
     sampleTime,
+    signedOffset,
     useTelemetry,
     type Health,
+    type NodeSummary,
     type Report,
     type Guests,
     type IpPool,
@@ -22,6 +24,7 @@ import {
 import { ErrorNotice, Skeleton } from "./common";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { deploymentPause } from "@/lib/api";
 import { InstanceList, ImportInstance } from "./instances/list";
 import { NodeAllocations } from "./node-allocations";
 import { allocationGuests } from "@/lib/allocations";
@@ -47,17 +50,26 @@ const reasons: Record<string, string> = {
     invalid_response: "Unexpected response",
 };
 
-export function NodeStatus({
-    health,
-    maintenance,
-}: {
-    health?: Health;
-    maintenance: boolean;
-}) {
+export function NodeStatus({ node }: { node: NodeSummary }) {
     const { access } = useAuth();
+    const { health, load_score, placement_score } = node;
     const status = health?.status;
     return (
         <span className="node-statuses">
+            {allowed(access, 88) && load_score != null && (
+                <span className="node-load-summary">
+                    <span>
+                        {placement_score == null ? "Raw load" : "Load"}{" "}
+                        {placement_score ?? load_score}/100
+                    </span>
+                    {node.load_offset !== 0 && placement_score != null && (
+                        <span>
+                            Raw {load_score} · Offset{" "}
+                            {signedOffset(node.load_offset)}
+                        </span>
+                    )}
+                </span>
+            )}
             {allowed(access, 87) && (
                 <span
                     className="node-state"
@@ -71,9 +83,9 @@ export function NodeStatus({
                     {status ? states[status] : "Pending"}
                 </span>
             )}
-            {maintenance && (
+            {deploymentPause(node) && (
                 <span className="node-state" data-status="maintenance">
-                    Maintenance
+                    {deploymentPause(node)}
                 </span>
             )}
         </span>
@@ -255,7 +267,13 @@ function exportReport(id: string, report: Report) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function NodeMonitor({ id }: { id: string }) {
+export function NodeMonitor({
+    id,
+    paused,
+}: {
+    id: string;
+    paused: string | null;
+}) {
     const { access } = useAuth();
     const indicatorId = useId();
     const report = allowed(access, 88);
@@ -420,7 +438,9 @@ export function NodeMonitor({ id }: { id: string }) {
                 {report && host.data && <SystemReport report={host.data} />}
             </Tabs.Content>
             <Tabs.Content value="guests">
-                {allowed(access, 112) && <InstanceList admin node={id} />}
+                {allowed(access, 112) && (
+                    <InstanceList admin node={id} paused={paused} />
+                )}
                 {guests.data && (
                     <section aria-labelledby="vnode-inventory">
                         <h3 id="vnode-inventory">vNode inventory</h3>

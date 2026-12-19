@@ -20,11 +20,19 @@ import {
     ArrowUpRight,
     ArrowLeft,
 } from "lucide-react";
-import { useLocations } from "@/lib/locations";
-import { api } from "@/lib/api";
+import {
+    locationPause,
+    useLocations,
+    type LocationOption as Location,
+} from "@/lib/locations";
+import { api, deploymentPause } from "@/lib/api";
 import { useAuth, allowed } from "@/lib/auth";
 import { NodeMonitor, NodeStatus } from "./node-monitor";
-import { type Health, usePolling } from "@/lib/node-telemetry";
+import {
+    type NodeSummary,
+    signedOffset,
+    usePolling,
+} from "@/lib/node-telemetry";
 import { date, useData } from "@/lib/data";
 import {
     PageHeader,
@@ -35,21 +43,11 @@ import {
     Confirm,
 } from "./common";
 import { ResourceForm, type Field } from "./resource-form";
-type Location = {
-    id: string;
-    label: string;
-    slug: string;
-    description: string | null;
-    color_hex: string | null;
-    created_at: string;
-};
-type VNode = {
-    health?: Health;
+type VNode = NodeSummary & {
     id: string;
     label: string;
     description: string | null;
     endpoint: string;
-    maintenance_mode: boolean;
     location_id: string;
     created_at: string;
     updated_at: string;
@@ -69,6 +67,46 @@ function LocationTag({
         </span>
     );
 }
+function locationSummary(location: Location) {
+    const place = [location.city, location.region, location.country_code]
+        .filter(Boolean)
+        .join(", ");
+    return [
+        location.is_public ? "Public" : "Private",
+        locationPause(location),
+        place || location.slug,
+    ]
+        .filter(Boolean)
+        .join(" · ");
+}
+
+function LocationDetails({ location }: { location: Location }) {
+    const details = [
+        ["City", location.city],
+        ["Region", location.region],
+        ["Country", location.country_code],
+        ["Time zone", location.timezone],
+        [
+            "Coordinates",
+            location.latitude != null && location.longitude != null
+                ? location.latitude + ", " + location.longitude
+                : null,
+        ],
+        ["Provider", location.provider],
+        ["Datacenter", location.datacenter],
+        ["Display order", location.position],
+    ];
+    return details.map(
+        ([name, value]) =>
+            value != null && (
+                <div key={name}>
+                    <dt>{name}</dt>
+                    <dd>{value}</dd>
+                </div>
+            ),
+    );
+}
+
 export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
     const isNode = kind === "vnodes";
     const { access } = useAuth();
@@ -110,7 +148,7 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
         isNode &&
             !id &&
             can(80) &&
-            can(87) &&
+            (can(87) || can(88)) &&
             !list.loading &&
             !list.refreshing,
         30000,
@@ -151,6 +189,16 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
               }))
             : undefined,
     };
+    const deployments: Field = {
+        key: "accepts_deployments",
+        label: "Accept new deployments",
+        type: "checkbox",
+        hint: isNode
+            ? "Requires an open location. Existing instances keep running."
+            : "Turn off to pause new instances on every vNode here.",
+    };
+    const geography = "Geography";
+    const internal = "Internal details";
     const locationFields: Field[] = [
         nameField,
         {
@@ -160,15 +208,95 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
             required: true,
             hint: "Lowercase letters, numbers and hyphens.",
         },
-        description,
+        deployments,
+        {
+            key: "is_public",
+            label: "List publicly",
+            type: "checkbox",
+            hint: "Shares both names, geography, coordinates and availability with anyone.",
+        },
+        {
+            key: "country_code",
+            label: "Country code",
+            placeholder: "DE",
+            maxLength: 2,
+            group: geography,
+        },
+        {
+            key: "city",
+            label: "City",
+            placeholder: "Frankfurt",
+            group: geography,
+        },
+        {
+            key: "region",
+            label: "Region",
+            placeholder: "Hesse",
+            group: geography,
+        },
+        {
+            key: "timezone",
+            label: "Time zone",
+            placeholder: "Europe/Berlin",
+            group: geography,
+        },
+        {
+            key: "latitude",
+            label: "Latitude",
+            type: "number",
+            min: -90,
+            max: 90,
+            step: "any",
+            placeholder: "50.1109",
+            group: geography,
+        },
+        {
+            key: "longitude",
+            label: "Longitude",
+            type: "number",
+            min: -180,
+            max: 180,
+            step: "any",
+            placeholder: "8.6821",
+            group: geography,
+        },
+        {
+            key: "position",
+            label: "Display order",
+            type: "number",
+            min: 0,
+            max: 2147483647,
+            required: true,
+            hint: "Lower numbers appear first.",
+            group: "Display settings",
+        },
         {
             key: "color_hex",
             label: "Color",
             type: "color",
+            group: "Display settings",
         },
+        {
+            key: "provider",
+            label: "Provider",
+            placeholder: "Hosting provider",
+            group: internal,
+        },
+        {
+            key: "datacenter",
+            label: "Datacenter",
+            placeholder: "FRA-01",
+            group: internal,
+        },
+        { ...description, group: internal },
     ];
+    const offsetField: Field = {
+        key: "load_offset",
+        label: "Load offset",
+        type: "load-offset",
+    };
     const metadata: Field[] = isNode
-        ? [nameField, description, locationField]
+        ? [nameField, locationField, deployments, offsetField, description]
         : locationFields;
     const credential: Field = {
         key: "api_token",
@@ -181,6 +309,9 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
         setForm({
             title: isNode ? "Register vNode" : "New vNode location",
             path: endpoint,
+            initial: isNode
+                ? { load_offset: 0, accepts_deployments: true }
+                : { is_public: false, accepts_deployments: true, position: 0 },
             fields: isNode
                 ? [
                       nameField,
@@ -192,12 +323,32 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                           required: true,
                       },
                       credential,
+                      deployments,
+                      offsetField,
                       description,
                   ]
                 : locationFields,
         });
     const entity = detail.data;
     const items = list.data?.[isNode ? "vnodes" : "locations"] ?? [];
+    const matches = items.filter((item) => {
+        const values =
+            "slug" in item
+                ? [
+                      item.label,
+                      item.slug,
+                      item.city,
+                      item.country_code,
+                      item.region,
+                      item.provider,
+                      item.datacenter,
+                  ]
+                : [item.label, item.endpoint];
+        return values
+            .join(" ")
+            .toLowerCase()
+            .includes(search.trim().toLowerCase());
+    });
     if (!can(base))
         return (
             <ErrorNotice message="You don’t have permission to view this infrastructure." />
@@ -247,12 +398,21 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
             ) : id && entity ? (
                 <>
                     <div className="detail-summary">
-                        {isNode ? (
-                            (entity as VNode).maintenance_mode && (
-                                <Badge warning>Maintenance</Badge>
-                            )
+                        {"slug" in entity ? (
+                            <>
+                                <Badge>
+                                    {entity.is_public
+                                        ? "Public location"
+                                        : "Private location"}
+                                </Badge>
+                                {!entity.accepts_deployments && (
+                                    <Badge warning>Deployments paused</Badge>
+                                )}
+                            </>
                         ) : (
-                            <Badge>Location</Badge>
+                            deploymentPause(entity) && (
+                                <Badge warning>{deploymentPause(entity)}</Badge>
+                            )
                         )}
                         <span className="muted">
                             Created {date(entity.created_at)}
@@ -261,6 +421,7 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                     {isNode && (
                         <NodeMonitor
                             key={id + (entity as VNode).updated_at}
+                            paused={deploymentPause(entity as VNode)}
                             id={id}
                         />
                     )}
@@ -295,6 +456,17 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                                     {entity.description || "No description"}
                                 </dd>
                             </div>
+                            <div>
+                                <dt>New deployments</dt>
+                                <dd>
+                                    {!entity.accepts_deployments
+                                        ? "Paused"
+                                        : "slug" in entity
+                                          ? "Allowed"
+                                          : (deploymentPause(entity) ??
+                                            "Allowed")}
+                                </dd>
+                            </div>
                             {isNode ? (
                                 <>
                                     <div>
@@ -313,12 +485,23 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                                         </dd>
                                     </div>
                                     <div>
+                                        <dt>Load offset</dt>
+                                        <dd>
+                                            {signedOffset(
+                                                (entity as VNode).load_offset,
+                                            )}
+                                        </dd>
+                                    </div>
+                                    <div>
                                         <dt>API endpoint</dt>
                                         <dd>{(entity as VNode).endpoint}</dd>
                                     </div>
                                 </>
                             ) : (
                                 <>
+                                    <LocationDetails
+                                        location={entity as Location}
+                                    />
                                     <div>
                                         <dt>Short name</dt>
                                         <dd>{(entity as Location).slug}</dd>
@@ -548,7 +731,7 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                                 placeholder={
                                     isNode
                                         ? "Search this page…"
-                                        : "Search this page…"
+                                        : "Name, city, country code…"
                                 }
                                 value={search}
                                 onChange={(event) =>
@@ -654,11 +837,7 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                         />
                     ) : (
                         <div className="resource-list">
-                            {!items.some((item) =>
-                                item.label
-                                    .toLowerCase()
-                                    .includes(search.toLowerCase()),
-                            ) && (
+                            {!matches.length && (
                                 <Empty
                                     showIcon={!isNode}
                                     title="No matches on this page"
@@ -673,68 +852,53 @@ export function Inventory({ kind }: { kind: "vnodes" | "locations" }) {
                                     }
                                 />
                             )}
-                            {items
-                                .filter((item) =>
-                                    item.label
-                                        .toLowerCase()
-                                        .includes(search.toLowerCase()),
-                                )
-                                .map((item) => (
-                                    <Link
-                                        data-vp="inventory-row"
-                                        className="resource-row"
-                                        key={item.id}
-                                        href={`/admin/${kind}/${item.id}`}
+                            {matches.map((item) => (
+                                <Link
+                                    data-vp="inventory-row"
+                                    className="resource-row"
+                                    key={item.id}
+                                    href={`/admin/${kind}/${item.id}`}
+                                >
+                                    <span
+                                        className="resource-icon"
+                                        style={
+                                            !isNode &&
+                                            (item as Location).color_hex
+                                                ? {
+                                                      color: `#${(item as Location).color_hex!.replace(/^#/, "")}`,
+                                                  }
+                                                : undefined
+                                        }
                                     >
-                                        <span
-                                            className="resource-icon"
-                                            style={
-                                                !isNode &&
-                                                (item as Location).color_hex
-                                                    ? {
-                                                          color: `#${(item as Location).color_hex!.replace(/^#/, "")}`,
-                                                      }
-                                                    : undefined
-                                            }
-                                        >
-                                            {isNode ? (
-                                                <Server size={19} />
-                                            ) : (
-                                                <MapPin size={19} />
+                                        {isNode ? (
+                                            <Server size={19} />
+                                        ) : (
+                                            <MapPin size={19} />
+                                        )}
+                                    </span>
+                                    <div className="resource-title">
+                                        <strong>{item.label}</strong>
+                                        <small>
+                                            {"slug" in item
+                                                ? locationSummary(item)
+                                                : item.endpoint}
+                                        </small>
+                                    </div>
+                                    {isNode && (
+                                        <LocationTag
+                                            location={locations.data?.locations.find(
+                                                (location) =>
+                                                    location.id ===
+                                                    (item as VNode).location_id,
                                             )}
-                                        </span>
-                                        <div className="resource-title">
-                                            <strong>{item.label}</strong>
-                                            <small>
-                                                {isNode
-                                                    ? (item as VNode).endpoint
-                                                    : (item as Location)
-                                                          .description ||
-                                                      "No description"}
-                                            </small>
-                                        </div>
-                                        {isNode && (
-                                            <LocationTag
-                                                location={locations.data?.locations.find(
-                                                    (location) =>
-                                                        location.id ===
-                                                        (item as VNode)
-                                                            .location_id,
-                                                )}
-                                            />
-                                        )}
-                                        {isNode && (
-                                            <NodeStatus
-                                                health={(item as VNode).health}
-                                                maintenance={
-                                                    (item as VNode)
-                                                        .maintenance_mode
-                                                }
-                                            />
-                                        )}
-                                        <ArrowUpRight size={16} />
-                                    </Link>
-                                ))}
+                                        />
+                                    )}
+                                    {isNode && (
+                                        <NodeStatus node={item as VNode} />
+                                    )}
+                                    <ArrowUpRight size={16} />
+                                </Link>
+                            ))}
                         </div>
                     )}
                     <div className="pagination">

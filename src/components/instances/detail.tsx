@@ -8,9 +8,13 @@ import { MotionTabList, NavigationIndicator } from "../navigation-indicator";
 import {
     ArrowLeft,
     ArrowLeftRight,
+    Archive,
     Ellipsis,
     FolderInput,
     LayoutDashboard,
+    LockKeyhole,
+    LockKeyholeOpen,
+    LoaderCircle,
     Blocks,
     SlidersHorizontal,
     FolderClosed,
@@ -19,6 +23,7 @@ import {
     Trash2,
     PackageOpen,
     Pencil,
+    PowerOff,
     RefreshCw,
     ServerCog,
     type LucideIcon,
@@ -28,7 +33,7 @@ import { PowerButtons } from "./power-buttons";
 import { usePower } from "./power";
 import { Assignment, MoveInstance } from "./assignment";
 import { ADMIN_ACCESS, allowed, useAuth } from "@/lib/auth";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { describe } from "@/lib/workspaces";
 import { useTelemetry, duration, type Guests } from "@/lib/node-telemetry";
 import {
@@ -56,6 +61,7 @@ import { Form, InstanceName, JsonDetails, Limits } from "./forms";
 import { ConnectionAddresses } from "./allocations";
 import { Networking } from "./network";
 import { Files } from "./files";
+import { Backups } from "./backups";
 import { Applications, PrimaryConsole } from "./applications";
 import { toast } from "sonner";
 import { Menus } from "./menus";
@@ -71,6 +77,7 @@ const tabIcons: Record<string, LucideIcon> = {
     Menus: SlidersHorizontal,
     Applications: Blocks,
     Files: FolderClosed,
+    Backups: Archive,
     Networking: Network,
     Console: Terminal,
     Provisioning: PackageOpen,
@@ -82,6 +89,7 @@ type Details = {
         status: string;
         type: string;
         architecture: string;
+        ephemeral: boolean;
         description: string;
     };
     incus_name: string;
@@ -97,15 +105,34 @@ type Installation = {
     blueprint: { identifier: string; version: string };
 };
 
+async function loadInstance(path: string): Promise<Instance | "suspended"> {
+    try {
+        return await api<Instance>(path);
+    } catch (error) {
+        if (
+            error instanceof ApiError &&
+            error.status === 403 &&
+            (error.reason === "instance_suspended" ||
+                (!error.reason && error.message === "Instance is suspended"))
+        ) {
+            return "suspended";
+        }
+        throw error;
+    }
+}
+
 export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const base =
         (admin ? "/instances/" : "/me/instances/") + encodeURIComponent(id);
-    const info = useTelemetry<Instance>(
+    const info = useTelemetry(
         base,
         instanceRefreshSeconds * 1000,
         true,
+        loadInstance,
     );
-    const can = useInstanceAccess(admin, info.data?.permissions);
+    const row = info.data === "suspended" ? null : info.data;
+    const suspended = info.data === "suspended" || (!admin && !!row?.suspended);
+    const can = useInstanceAccess(admin, row?.permissions);
     const [advanced, setAdvanced] = useAdvanced();
     const indicatorId = useId();
     const [selected, setSelected] = useState("Overview");
@@ -114,8 +141,8 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const { pending, run } = usePower(id, base);
     const busy = !!pending;
     const router = useRouter();
-    const row = info.data;
-    const active = !!row && !info.error && (admin || !row.maintenance);
+    const active =
+        !!row && !suspended && !info.error && (admin || !row.maintenance);
     const status = useTelemetry<{ status: string }>(
         active ? base + "/status" : null,
         4000,
@@ -136,8 +163,12 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const missing =
         details.data?.instance === null && details.data.status !== "creating";
     const power = missing ? null : (live?.status ?? reading?.status);
-    const running = power?.toLowerCase() === "running";
+    const state = power?.toLowerCase();
+    const running = state === "running";
+    const needsStop = running || state === "frozen";
     const creating = status.data?.status === "creating";
+    const canForceStop =
+        active && can(178) && !creating && !missing && state !== "stopped";
     const refresh = () => {
         void info.refresh();
         void status.refresh();
@@ -150,11 +181,39 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         previousAction.current = pending;
     }, [pending, info.refresh, status.refresh, stats.refresh, details.refresh]);
     useEffect(() => {
-        if (!admin && row?.maintenance && dialog !== "move") setDialog("");
-    }, [admin, row?.maintenance, dialog]);
+        if (
+            suspended ||
+            (!admin && row?.maintenance && dialog !== "move") ||
+            (dialog === "force-stop" && !canForceStop)
+        )
+            setDialog("");
+    }, [admin, suspended, row?.maintenance, dialog, canForceStop]);
+    useEffect(() => {
+        // Status polls more frequently than the instance summary.
+        if (status.error) void info.refresh();
+    }, [status.error, info.refresh]);
 
     if (info.error)
         return <ErrorNotice message={info.error} retry={info.refresh} />;
+    if (suspended) {
+        return (
+            <div data-vp="instance" className="guest instance-detail">
+                <InstanceUnavailable
+                    suspended
+                    refreshing={info.refreshing}
+                    refresh={info.refresh}
+                    back={admin ? "/admin/instances" : "/"}
+                    adminLink={
+                        !admin &&
+                        allowed(access, ADMIN_ACCESS) &&
+                        allowed(access, 112)
+                            ? "/admin/instances/" + encodeURIComponent(id)
+                            : undefined
+                    }
+                />
+            </div>
+        );
+    }
     if (!row) return <Skeleton />;
     const context = { base, row, can, advanced, refresh };
     const traffic = advanced ? reading?.network : undefined;
@@ -163,6 +222,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
         ...([140, 141, 142, 143].some(can) ? ["Menus"] : []),
         ...(can(128) || (advanced && can(126)) ? ["Applications"] : []),
         ...(can(132) ? ["Files"] : []),
+        ...(can(179) ? ["Backups"] : []),
         ...(can(134) || traffic ? ["Networking"] : []),
         ...(advanced && (can(123) || can(124) || can(125)) ? ["Console"] : []),
         ...(can(121) || can(122) ? ["Provisioning"] : []),
@@ -193,9 +253,21 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
     const canMove = !admin && row.can_move;
     const canDelete = active && can(116);
     const canForget = active && can(138) && !!status.error;
+    const hasDangerActions = canForceStop || canDelete || canForget;
     const showAdvanced =
         active && [120, 123, 124, 125, 126, 128, 130, 133, 137].some(can);
-    const hasOptions = canRename || canMove || showAdvanced;
+    const suspensionAction = row.suspended ? "unsuspend" : "suspend";
+    const canChangeSuspension = admin && can(row.suspended ? 177 : 176);
+    const hasOptions =
+        canRename || canMove || showAdvanced || canChangeSuspension;
+    const pendingLabel =
+        pending === "force-stop"
+            ? "Forcing shutdown…"
+            : pending === "suspend"
+              ? "Suspending…"
+              : pending === "unsuspend"
+                ? "Restoring access…"
+                : null;
     const meta = [
         live?.type ?? row.kind,
         advanced && live?.architecture,
@@ -247,6 +319,21 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                         >
                             {row.maintenance ? "Maintenance" : label}
                         </span>
+                        {pendingLabel ? (
+                            <span className="guest-tools" role="status">
+                                <LoaderCircle className="spin" size={14} />
+                                {pendingLabel}
+                            </span>
+                        ) : (
+                            row.suspended && (
+                                <span
+                                    className="node-state"
+                                    data-status="suspended"
+                                >
+                                    Suspended
+                                </span>
+                            )
+                        )}
                         {meta && <span>{meta}</span>}
                         {!admin && row.workspace_name && (
                             <Link href={back}>{row.workspace_name}</Link>
@@ -264,7 +351,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                             state={power ?? undefined}
                             pending={pending}
                             disabled={creating || missing}
-                            canStart={can(117)}
+                            canStart={!row.suspended && can(117)}
                             canStop={can(118)}
                             onAction={(action) => {
                                 if (action === "start")
@@ -273,7 +360,7 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                             }}
                         />
                     )}
-                    {(hasOptions || canDelete || canForget) && (
+                    {(hasOptions || hasDangerActions) && (
                         <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
                                 <Button
@@ -317,8 +404,36 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                         Advanced features
                                     </DropdownMenuCheckboxItem>
                                 )}
-                                {hasOptions && (canDelete || canForget) && (
+                                {canChangeSuspension && (
+                                    <DropdownMenuItem
+                                        className="menu-item"
+                                        disabled={busy}
+                                        onSelect={() =>
+                                            setDialog(suspensionAction)
+                                        }
+                                    >
+                                        {row.suspended ? (
+                                            <LockKeyholeOpen />
+                                        ) : (
+                                            <LockKeyhole />
+                                        )}
+                                        {row.suspended
+                                            ? "Unsuspend instance"
+                                            : "Suspend instance"}
+                                    </DropdownMenuItem>
+                                )}
+                                {hasOptions && hasDangerActions && (
                                     <DropdownMenuSeparator className="menu-separator" />
+                                )}
+                                {canForceStop && (
+                                    <DropdownMenuItem
+                                        variant="destructive"
+                                        className="menu-item instance-delete"
+                                        disabled={busy}
+                                        onSelect={() => setDialog("force-stop")}
+                                    >
+                                        <PowerOff /> Force stop
+                                    </DropdownMenuItem>
                                 )}
                                 {canForget && (
                                     <DropdownMenuItem
@@ -332,13 +447,13 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                     <DropdownMenuItem
                                         variant="destructive"
                                         className="menu-item instance-delete"
-                                        disabled={busy || running || creating}
+                                        disabled={busy || needsStop || creating}
                                         onSelect={() => setDialog("delete")}
                                     >
                                         <Trash2 />
                                         <span>
                                             Delete instance
-                                            {running && (
+                                            {needsStop && (
                                                 <small>
                                                     Stop the instance first
                                                 </small>
@@ -352,45 +467,22 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                 </div>
             </header>
             {!active ? (
-                <section
-                    data-vp="instance-maintenance"
-                    className="guest-card instance-maintenance"
-                    aria-labelledby="maintenance-title"
-                >
-                    <div className="maintenance-icon" aria-hidden="true">
-                        <ServerCog size={32} strokeWidth={1.6} />
-                    </div>
-                    <div role="status">
-                        <h2 id="maintenance-title">
-                            Host maintenance in progress
-                        </h2>
-                        <p>
-                            Instance controls are temporarily unavailable. This
-                            page checks every {instanceRefreshSeconds} seconds
-                            and reopens automatically when maintenance ends.
-                        </p>
-                    </div>
-                    <div className="maintenance-actions">
-                        <Button
-                            onClick={info.refresh}
-                            disabled={info.refreshing}
-                            aria-busy={info.refreshing}
-                        >
-                            <RefreshCw
-                                className={info.refreshing ? "spin" : ""}
-                            />
-                            Check again
-                        </Button>
-                        <Link className="button secondary" href={back}>
-                            <ArrowLeft size={16} />
-                            {row.workspace_id
-                                ? "Back to workspace"
-                                : "Back to overview"}
-                        </Link>
-                    </div>
-                </section>
+                <InstanceUnavailable
+                    refreshing={info.refreshing}
+                    refresh={info.refresh}
+                    back={back}
+                />
             ) : (
                 <>
+                    {admin && row.suspended && running && !busy && (
+                        <ErrorNotice
+                            message={
+                                live?.ephemeral
+                                    ? "Customer access is suspended. This instance is still running because stopping an ephemeral instance deletes it."
+                                    : "Customer access is suspended, but the instance is still running."
+                            }
+                        />
+                    )}
                     {status.error && (
                         <ErrorNotice
                             message={status.error}
@@ -576,6 +668,20 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                         <Tabs.Content className="guest-stack" value="Console">
                             <Console {...context} />
                         </Tabs.Content>
+                        <Tabs.Content className="guest-stack" value="Backups">
+                            {can(179) && tab === "Backups" && (
+                                <Backups
+                                    key={base}
+                                    {...context}
+                                    offline={
+                                        creating ||
+                                        missing ||
+                                        state === "stopped" ||
+                                        state === "frozen"
+                                    }
+                                />
+                            )}
+                        </Tabs.Content>
                         <Tabs.Content className="guest-stack" value="Files">
                             <Files {...context} />
                         </Tabs.Content>
@@ -637,6 +743,47 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                         </small>
                     </Form>
                 )}
+                {canChangeSuspension && dialog === suspensionAction && (
+                    <Confirm
+                        title={
+                            row.suspended
+                                ? `Unsuspend ${row.name}?`
+                                : `Suspend ${row.name}?`
+                        }
+                        description={
+                            row.suspended
+                                ? "Restore access for the owner and workspace members. The instance won’t start automatically."
+                                : live?.ephemeral
+                                  ? "This blocks customer access. The instance will stay powered on because stopping an ephemeral instance deletes it."
+                                  : "This blocks customer access and requests a graceful shutdown. Access stays blocked even if the shutdown fails."
+                        }
+                        action={row.suspended ? "Unsuspend" : "Suspend"}
+                        tone={row.suspended ? "primary" : "danger"}
+                        onClose={() => setDialog("")}
+                        onConfirm={() => {
+                            void run(suspensionAction, row.name);
+                        }}
+                    />
+                )}
+                {canForceStop && dialog === "force-stop" && (
+                    <Confirm
+                        title={`Force stop ${row.name}?`}
+                        description={
+                            live?.ephemeral
+                                ? "This cuts power immediately and permanently deletes this ephemeral instance and its files."
+                                : "This cuts power immediately. You could lose unsaved changes or corrupt files." +
+                                  (live?.ephemeral === false
+                                      ? ""
+                                      : " Stopping an ephemeral instance also deletes it and its files.")
+                        }
+                        confirmation={live?.ephemeral ? row.name : undefined}
+                        action="Force stop"
+                        onClose={() => setDialog("")}
+                        onConfirm={() => {
+                            void run("force-stop", row.name);
+                        }}
+                    />
+                )}
                 {(dialog === "stop" || dialog === "restart") && (
                     <Confirm
                         title={
@@ -645,7 +792,11 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                 : "Stop instance?"
                         }
                         action={dialog === "restart" ? "Restart" : "Stop"}
-                        description="Active connections and running processes will be interrupted."
+                        description={
+                            live?.ephemeral
+                                ? "This instance is ephemeral. Stopping it permanently deletes the instance and its files."
+                                : "Active connections and running processes will be interrupted."
+                        }
                         onClose={() => setDialog("")}
                         onConfirm={() => {
                             void run(
@@ -688,6 +839,69 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                 )}
             </AnimatePresence>
         </div>
+    );
+}
+
+function InstanceUnavailable({
+    suspended = false,
+    refreshing,
+    refresh,
+    back,
+    adminLink,
+}: {
+    suspended?: boolean;
+    refreshing: boolean;
+    refresh: () => Promise<void>;
+    back: string;
+    adminLink?: string;
+}) {
+    const Icon = suspended ? LockKeyhole : ServerCog;
+    const Heading = suspended ? "h1" : "h2";
+    return (
+        <section
+            data-vp={suspended ? "instance-suspended" : "instance-maintenance"}
+            className="guest-card instance-maintenance"
+            aria-labelledby="availability-title"
+        >
+            <div className="maintenance-icon" aria-hidden="true">
+                <Icon size={32} strokeWidth={1.6} />
+            </div>
+            <div role="status">
+                <Heading id="availability-title">
+                    {suspended
+                        ? "Instance suspended"
+                        : "Host maintenance in progress"}
+                </Heading>
+                <p>
+                    {suspended
+                        ? "Contact your panel administrator to restore access. This page will reopen automatically."
+                        : `Instance controls are temporarily unavailable. This page checks every ${instanceRefreshSeconds} seconds and reopens automatically when maintenance ends.`}
+                </p>
+            </div>
+            <div className="maintenance-actions">
+                <Button
+                    onClick={refresh}
+                    disabled={refreshing}
+                    aria-busy={refreshing}
+                >
+                    <RefreshCw className={refreshing ? "spin" : ""} />
+                    Check again
+                </Button>
+                <Link className="button secondary" href={back}>
+                    <ArrowLeft size={16} />
+                    {back === "/"
+                        ? "Back to overview"
+                        : back === "/admin/instances"
+                          ? "Back to instances"
+                          : "Back to workspace"}
+                </Link>
+            </div>
+            {adminLink && (
+                <Link className="instance-view-link" href={adminLink}>
+                    <ArrowLeftRight size={14} /> View as admin
+                </Link>
+            )}
+        </section>
     );
 }
 

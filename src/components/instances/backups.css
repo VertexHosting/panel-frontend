@@ -1,0 +1,166 @@
+.backup-slot {
+    border-top: 1px solid var(--line);
+    padding-block: 20px 4px;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+.backup-heading > div {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+.backup-heading {
+    flex: 1 1 190px;
+}
+.backup-heading small,
+.backup-library h2 + small {
+    margin-top: 4px;
+}
+.backup-info {
+    min-width: 0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: var(--hover);
+    display: grid;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}
+.backup-info summary {
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+.backup-info details[open] small {
+    margin-top: 8px;
+}
+.backup-size {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px;
+    gap: 10px;
+}
+.backup-picker {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    font-size: 13px;
+}
+.backup-picker .guest-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.backup-browser {
+    display: grid;
+    min-width: 0;
+    gap: 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    padding: 12px;
+}
+.backup-browser .file-path {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    min-width: 0;
+}
+.backup-browser .file-path :is(span, button) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    color: var(--muted);
+}
+.backup-browser .file-path button:enabled:hover,
+.backup-picker .backup-link {
+    color: var(--accent);
+    cursor: pointer;
+}
+.backup-picker .backup-link:hover {
+    text-decoration: underline;
+}
+.backup-entries {
+    max-height: min(30vh, 300px);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.backup-entry,
+.backup-entry > button[type="button"]:last-child {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.backup-entry {
+    padding: 0 7px;
+    border-radius: 8px;
+}
+.backup-entry:hover {
+    background: var(--hover);
+}
+.backup-entry > button:last-child {
+    flex: 1;
+    padding: 10px 0;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink);
+}
+.backup-entry > button:last-child > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.backup-entry svg,
+.backup-entry small {
+    flex: none;
+}
+.backup-entry > button:last-child > svg,
+.backup-summary svg {
+    color: var(--accent);
+}
+.backup-entry [data-state="indeterminate"] svg {
+    display: none;
+}
+.backup-entry [data-state="indeterminate"]::after {
+    content: "";
+    width: 9px;
+    height: 2px;
+    background: var(--accent);
+}
+.backup-selection,
+.backup-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+.backup-selection {
+    max-height: 84px;
+    overflow: auto;
+}
+.backup-selection button {
+    max-width: 100%;
+}
+.backup-selection button span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.backup-summary {
+    color: var(--muted);
+    font-size: 12px;
+}
+@media (max-width: 580px) {
+    .backup-slot > .guest-bar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .backup-info {
+        padding: 12px;
+    }
+}

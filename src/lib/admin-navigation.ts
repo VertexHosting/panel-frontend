@@ -6,6 +6,7 @@ import {
     Users,
     Shield,
     ScrollText,
+    KeyRound,
     Settings2,
 } from "lucide-react";
 
@@ -57,6 +58,14 @@ export const adminTools = [
         label: "Roles",
         icon: Shield,
         bit: 16,
+    },
+    {
+        href: "/admin/api-keys",
+        detail: "Panel-wide integrations",
+        group: "Access",
+        label: "API keys",
+        icon: KeyRound,
+        bit: 186,
     },
     {
         href: "/admin/audit",

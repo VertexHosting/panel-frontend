@@ -19,6 +19,7 @@ import {
 } from "@/lib/allocations";
 import {
     CreationAllocations,
+    Suggestions,
     selectedPorts,
     type Listener,
 } from "./creation-allocations";
@@ -94,6 +95,7 @@ export function creationNetwork(data: FormData) {
 }
 
 type CreationOptions = {
+    byLocation?: boolean;
     node: string | null;
     managed: boolean;
     publish: boolean;
@@ -101,6 +103,7 @@ type CreationOptions = {
 };
 
 export function CreationNetworking({
+    byLocation = false,
     node,
     managed: allowManaged,
     publish,
@@ -153,6 +156,16 @@ export function CreationNetworking({
                     name="eth0"
                     allocations={allocations}
                 />
+            )}
+            {byLocation && mode === "automatic" && publish && (
+                <div className="allocation-suggestions">
+                    <strong>Allocations</strong>
+                    <Suggestions
+                        key={JSON.stringify(listeners)}
+                        listeners={listeners}
+                        byLocation
+                    />
+                </div>
             )}
             {!options.loading && mode === "automatic" && allocations && (
                 <CreationAllocations

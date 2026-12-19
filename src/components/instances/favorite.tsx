@@ -8,7 +8,10 @@ import type { Instance } from "@/lib/instances";
 import { Button } from "../ui/button";
 
 export function canFavorite(instance: Instance) {
-    return !instance.admin || instance.admin.can_view_workspace;
+    return (
+        !instance.suspended &&
+        (!instance.admin || instance.admin.can_view_workspace)
+    );
 }
 
 export function FavoriteButton({

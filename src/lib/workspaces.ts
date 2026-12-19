@@ -64,6 +64,7 @@ export const groups = [
             [134, "View networking"],
             [117, "Start"],
             [118, "Stop"],
+            [178, "Force stop"],
             [121, "View installation output"],
             [122, "Reinstall instances"],
             [116, "Delete instances"],
@@ -100,6 +101,16 @@ export const groups = [
         ],
     },
     {
+        title: "Backups",
+        items: [
+            [179, "View backups"],
+            [180, "Create backups"],
+            [181, "Download backups"],
+            [182, "Restore backups"],
+            [183, "Delete backups"],
+        ],
+    },
+    {
         title: "Workspace",
         items: [
             [160, "Rename workspace"],
@@ -123,8 +134,11 @@ export function describe(mask: string) {
 }
 
 export function requires(bit: number): number[] {
-    if (bit >= 160) return bit >= 162 ? [161] : [];
+    if (bit >= 160 && bit <= 165) return bit >= 162 ? [161] : [];
     if (bit === 112) return [];
+    if (bit === 180 || bit === 181) return [112, 132, 179];
+    if (bit === 182) return [112, 132, 133, 179];
+    if (bit === 183) return [112, 179];
     const read =
         bit === 133
             ? 132

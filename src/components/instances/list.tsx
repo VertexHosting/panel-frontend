@@ -2,10 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Box, Monitor, Plus, ChevronRight } from "lucide-react";
+import { Box, Monitor, Plus, ChevronRight, LockKeyhole } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { api, type VNode } from "@/lib/api";
+import { api, deploymentPause, type VNode } from "@/lib/api";
 import { useData } from "@/lib/data";
+import { locationPause, useLocations } from "@/lib/locations";
+import { PlacementReview, type Placement } from "./placement";
 import {
     type Instance,
     type Inventory,
@@ -30,6 +32,7 @@ type ListOptions = {
     admin?: boolean;
     workspace?: string;
     node?: string;
+    paused?: string | null;
 };
 
 function useInventory(path: string) {
@@ -74,7 +77,12 @@ export function OverviewInstances() {
     );
 }
 
-export function InstanceList({ admin = false, workspace, node }: ListOptions) {
+export function InstanceList({
+    admin = false,
+    workspace,
+    node,
+    paused,
+}: ListOptions) {
     const query = new URLSearchParams();
     if (workspace) query.set("workspace_id", workspace);
     if (node) query.set("vnode_id", node);
@@ -87,6 +95,7 @@ export function InstanceList({ admin = false, workspace, node }: ListOptions) {
             admin={admin}
             workspace={workspace}
             node={node}
+            paused={paused}
             list={list}
             onFavorite={list.refresh}
         />
@@ -97,6 +106,7 @@ function InstanceSection({
     admin = false,
     workspace,
     node,
+    paused,
     title,
     favorites = false,
     list,
@@ -125,6 +135,7 @@ function InstanceSection({
                       i.admin?.owner_name,
                       i.workspace_name ?? (favorites ? "Personal" : ""),
                       i.admin?.remote_id,
+                      i.suspended ? "Suspended" : null,
                   ]
                       .join(" ")
                       .toLowerCase()
@@ -133,7 +144,7 @@ function InstanceSection({
             : items;
     const next = list.data?.next_cursor;
     const actions = admin && can(80) && can(113) && (
-        <Button onClick={() => setCreate(true)}>
+        <Button disabled={!!paused} onClick={() => setCreate(true)}>
             <Plus />
             Create instance
         </Button>
@@ -160,7 +171,9 @@ function InstanceSection({
                         favorites
                             ? "Go back to the previous page."
                             : admin
-                              ? "Create an instance or import one from a vNode."
+                              ? paused
+                                  ? "New deployments are paused. You can still import existing instances."
+                                  : "Create an instance or import one from a vNode."
                               : workspace
                                 ? "You have no visible instances in this workspace."
                                 : "Instances assigned directly to you will appear here."
@@ -203,9 +216,12 @@ function InstanceSection({
                                 className="guest-item"
                                 data-kind={i.kind}
                                 data-maintenance={i.maintenance}
+                                data-suspended={i.suspended}
                             >
                                 <span className="guest-icon">
-                                    {i.kind === "virtual-machine" ? (
+                                    {i.suspended ? (
+                                        <LockKeyhole aria-hidden />
+                                    ) : i.kind === "virtual-machine" ? (
                                         <Monitor />
                                     ) : (
                                         <Box />
@@ -236,6 +252,7 @@ function InstanceSection({
                                                 ? (i.workspace_name ??
                                                   "Personal")
                                                 : null,
+                                            i.suspended ? "Suspended" : null,
                                             i.maintenance
                                                 ? "Maintenance"
                                                 : null,
@@ -314,6 +331,16 @@ export function CreateInstance({
                       : ""),
     );
     const [selected, setSelected] = useState(node ?? "");
+    const allowLocation = !node && can(64) && can(88);
+    const locations = useLocations(allowLocation);
+    const location =
+        allowLocation && selected.startsWith("location:")
+            ? selected.slice(9)
+            : undefined;
+    const [review, setReview] = useState<{
+        key: string;
+        proposal: Placement;
+    }>();
     const base = "/vnodes/" + selected;
     const blueprint = useBlueprint(initial);
     const env = blueprint.preview?.environment;
@@ -324,53 +351,127 @@ export function CreateInstance({
         <Form
             title="Create instance"
             icon={Box}
-            action="Create instance"
+            action={
+                location
+                    ? review
+                        ? "Confirm and create"
+                        : "Review placement"
+                    : "Create instance"
+            }
+            onChange={() => setReview(undefined)}
             disabled={blueprint.blocked}
             wide
             onClose={onClose}
             submit={async (data) => {
+                const settings = {
+                    location_id: location,
+                    name: field(data, "name"),
+                    description: optional(data, "description"),
+                    kind: field(data, "kind"),
+                    image: field(data, "image"),
+                    architecture: optional(data, "architecture"),
+                    cpu: Number(data.get("cpu")),
+                    memory_mib: Number(data.get("memory_mib")),
+                    disk_mib: Number(data.get("disk_mib")),
+                    start: blueprint.active || !!data.get("start"),
+                    networking: creationNetwork(data),
+                };
+                const key = JSON.stringify([settings, source]);
+                if (location && review?.key !== key) {
+                    setReview(undefined);
+                    const proposal = await api<Placement>(
+                        "/instances/placement",
+                        "POST",
+                        settings,
+                    );
+                    setReview({ key, proposal });
+                    return false as const;
+                }
+                const confirmed =
+                    location && review
+                        ? {
+                              ...settings,
+                              expected_vnode_id: review.proposal.vnode_id,
+                              networking: review.proposal.networking,
+                          }
+                        : settings;
+                setReview(undefined);
                 const instance = await api<Instance>(
-                    base + "/instances",
+                    location ? "/instances" : base + "/instances",
                     "POST",
-                    blueprint.payload(data, {
-                        name: field(data, "name"),
-                        description: optional(data, "description"),
-                        kind: field(data, "kind"),
-                        image: field(data, "image"),
-                        architecture: optional(data, "architecture"),
-                        cpu: Number(data.get("cpu")),
-                        memory_mib: Number(data.get("memory_mib")),
-                        disk_mib: Number(data.get("disk_mib")),
-                        start: blueprint.active || !!data.get("start"),
-                        networking: creationNetwork(data),
-                    }),
+                    blueprint.payload(data, confirmed),
                 );
                 router.push("/admin/instances/" + instance.id);
             }}
         >
             {!node && (
                 <Label>
-                    vNode
+                    {allowLocation ? "Placement" : "vNode"}
                     <NativeSelect
                         required
                         value={selected}
                         onChange={(e) => setSelected(e.target.value)}
                     >
-                        <option value="">Select a vNode</option>
-                        {nodes.data?.vnodes.map((n) => (
-                            <option
-                                key={n.id}
-                                value={n.id}
-                                disabled={n.maintenance_mode}
-                            >
-                                {n.label}
-                                {n.maintenance_mode ? " · Maintenance" : ""}
-                            </option>
-                        ))}
+                        <option value="">
+                            {allowLocation
+                                ? "Select a location or vNode"
+                                : "Select a vNode"}
+                        </option>
+                        {allowLocation &&
+                            !!locations.data?.locations.length && (
+                                <optgroup label="Automatic by location">
+                                    {locations.data.locations.map(
+                                        (location) => {
+                                            const reason =
+                                                locationPause(location);
+                                            return (
+                                                <option
+                                                    key={location.id}
+                                                    disabled={!!reason}
+                                                    value={
+                                                        "location:" +
+                                                        location.id
+                                                    }
+                                                >
+                                                    {location.label} ·{" "}
+                                                    {reason ?? "Automatic"}
+                                                </option>
+                                            );
+                                        },
+                                    )}
+                                </optgroup>
+                            )}
+                        <optgroup label="Specific vNode">
+                            {nodes.data?.vnodes.map((node) => {
+                                const reason = deploymentPause(node);
+                                return (
+                                    <option
+                                        key={node.id}
+                                        value={node.id}
+                                        disabled={!!reason}
+                                    >
+                                        {node.label}
+                                        {reason && " · " + reason}
+                                    </option>
+                                );
+                            })}
+                        </optgroup>
                     </NativeSelect>
+                    {location && (
+                        <small>
+                            vPanel picks the lowest-load vNode that fits your
+                            limits and networking in this location.
+                        </small>
+                    )}
                 </Label>
             )}
-            {(cursors.length > 0 || nodes.data?.next_cursor) && (
+            {allowLocation && locations.error && (
+                <ErrorNotice
+                    message={locations.error}
+                    retry={locations.refresh}
+                />
+            )}
+            {!location && (cursors.length > 0 || nodes.data?.next_cursor) && (
                 <div className="guest-tools">
                     <Button
                         type="button"
@@ -472,13 +573,20 @@ export function CreateInstance({
             />
             <CreationNetworking
                 key={selected}
-                node={selected && can(80) && can(90) ? base : null}
+                byLocation={!!location}
+                node={!location && selected && can(80) && can(90) ? base : null}
                 managed={can(135)}
-                publish={can(134) && can(136)}
+                publish={can(90) && can(134) && can(136)}
                 listeners={blueprint.preview?.network?.ports ?? []}
             />
             {!blueprint.active && (
                 <Toggle name="start" label="Start after creation" initial />
+            )}
+            {location && review && (
+                <PlacementReview
+                    proposal={review.proposal}
+                    onDiscard={() => setReview(undefined)}
+                />
             )}
         </Form>
     );

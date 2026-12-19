@@ -4,24 +4,22 @@ import { ArrowRight, ArrowUpRight, Clock3, Server } from "lucide-react";
 import { adminTools } from "@/lib/admin-navigation";
 import { useAuth, allowed } from "@/lib/auth";
 import { NodeStatus } from "./node-monitor";
-import { type Health, usePolling } from "@/lib/node-telemetry";
+import { type NodeSummary, usePolling } from "@/lib/node-telemetry";
 import { date, useData } from "@/lib/data";
 import { Empty, PageHeader, Skeleton, ErrorNotice } from "./common";
 
 export function AdminOverview() {
     const { access } = useAuth();
     const nodes = useData<{
-        vnodes: {
+        vnodes: (NodeSummary & {
             id: string;
             label: string;
             endpoint: string;
-            maintenance_mode: boolean;
-            health?: Health;
-        }[];
+        })[];
     }>(allowed(access, 80) ? "/vnodes?limit=5" : null);
     usePolling(
         allowed(access, 80) &&
-            allowed(access, 87) &&
+            (allowed(access, 87) || allowed(access, 88)) &&
             !nodes.loading &&
             !nodes.refreshing,
         30000,
@@ -90,10 +88,7 @@ export function AdminOverview() {
                                         <strong>{node.label}</strong>
                                         <small>{node.endpoint}</small>
                                     </span>
-                                    <NodeStatus
-                                        health={node.health}
-                                        maintenance={node.maintenance_mode}
-                                    />
+                                    <NodeStatus node={node} />
                                     <ArrowUpRight size={14} />
                                 </Link>
                             ))

@@ -110,12 +110,14 @@ export function CreationAllocations(props: Settings) {
     );
 }
 
-function Suggestions({
+export function Suggestions({
     listeners,
-    options,
+    options = [],
+    byLocation = false,
 }: {
     listeners: Listener[];
-    options: Option[];
+    options?: Option[];
+    byLocation?: boolean;
 }) {
     const [extra, setExtra] = useState<Listener[]>([]);
     const [selection, setSelection] = useState<Record<number, string>>({});
@@ -184,19 +186,20 @@ function Suggestions({
     return (
         <>
             <small>
-                Each port you assign forwards traffic to the guest port shown.
-                You can also assign ports later.
+                {byLocation
+                    ? "Choose which guest ports to publish. Review the public addresses before creating the instance."
+                    : "Each port you assign forwards traffic to the guest port shown. You can also assign ports later."}
             </small>
             {rows.map(({ listener, id, chosen }, i) => {
                 const custom = i >= listeners.length;
                 const mapping =
-                    chosen &&
+                    (chosen || byLocation) &&
                     JSON.stringify({
                         name: id,
-                        pool: chosen.pool.name,
+                        pool: chosen?.pool.name,
                         protocol: listener.protocol,
                         guest_port: listener.port,
-                        public_port: chosen.port,
+                        public_port: chosen?.port,
                     });
                 const checked = !!mapping && confirmed[i] === mapping;
                 return (
@@ -255,45 +258,48 @@ function Suggestions({
                                 </Label>
                             </div>
                         )}
-                        {chosen ? (
+                        {chosen || byLocation ? (
                             <>
-                                <NativeSelect
-                                    aria-label={"Public address for " + id}
-                                    value={chosen.key}
-                                    onChange={(event) =>
-                                        select(i, event.target.value)
-                                    }
-                                >
-                                    {options
-                                        .filter(
-                                            (o) =>
-                                                o.pool.protocol ===
-                                                listener.protocol,
-                                        )
-                                        .map((o) => (
-                                            <option
-                                                key={o.key}
-                                                value={o.key}
-                                                disabled={
-                                                    o !== chosen &&
-                                                    locked.has(o.key)
-                                                }
-                                            >
-                                                {endpoint(
-                                                    publicAddress(o.pool),
-                                                    o.port,
-                                                )}{" "}
-                                                · {o.pool.name}
-                                            </option>
-                                        ))}
-                                </NativeSelect>
+                                {chosen && (
+                                    <NativeSelect
+                                        aria-label={"Public address for " + id}
+                                        value={chosen.key}
+                                        onChange={(event) =>
+                                            select(i, event.target.value)
+                                        }
+                                    >
+                                        {options
+                                            .filter(
+                                                (o) =>
+                                                    o.pool.protocol ===
+                                                    listener.protocol,
+                                            )
+                                            .map((o) => (
+                                                <option
+                                                    key={o.key}
+                                                    value={o.key}
+                                                    disabled={
+                                                        o !== chosen &&
+                                                        locked.has(o.key)
+                                                    }
+                                                >
+                                                    {endpoint(
+                                                        publicAddress(o.pool),
+                                                        o.port,
+                                                    )}{" "}
+                                                    · {o.pool.name}
+                                                </option>
+                                            ))}
+                                    </NativeSelect>
+                                )}
                                 <Label className="guest-toggle">
                                     Assign on creation
                                     <Switch
                                         checked={checked}
                                         disabled={!listener.port}
                                         onCheckedChange={(on) => {
-                                            if (on) select(i, chosen.key);
+                                            if (on && chosen)
+                                                select(i, chosen.key);
                                             setConfirmed({
                                                 ...confirmed,
                                                 [i]:
@@ -330,7 +336,7 @@ function Suggestions({
                             ...extra,
                             {
                                 name: "port-" + (rows.length + 1),
-                                protocol: options[0].pool.protocol,
+                                protocol: options[0]?.pool.protocol ?? "tcp",
                                 port: 0,
                             },
                         ])

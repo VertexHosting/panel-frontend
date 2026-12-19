@@ -313,7 +313,7 @@ export function AccountForm({
                             spec.danger
                                 ? "Your account will be permanently deleted. This cannot be undone."
                                 : spec.path === "/me/password"
-                                  ? "All sessions will end. You’ll need to sign in again with your new password."
+                                  ? "All devices will sign out and API keys will be revoked. You’ll need to sign in again with your new password."
                                   : "We’ll send a confirmation link to your new email address."
                         }
                         action={spec.title}

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { Tabs, Popover } from "radix-ui";
-import { Checkbox } from "./ui/checkbox";
+import { human, PermissionList, type Permission } from "./permission-list";
 import { useRef, useState } from "react";
 import {
     Plus,
@@ -51,20 +51,18 @@ type RoleMember = {
     name: string;
     assigned_at: string;
 };
-type Permission = {
-    bit: number;
-    name: string;
-    description: string;
-    available: boolean;
-    instance_scoped: boolean;
-};
 type Event = {
     id: string;
     action: string;
     actor_id: string | null;
+    metadata?: { panel_api_key_id?: string };
     created_at: string;
 };
 const actionLabels: Record<string, string> = {
+    "panel_api_key.created": "Panel API key created",
+    "panel_api_key.revoked": "Panel API key revoked",
+    "api_key.created": "API key created",
+    "api_key.revoked": "API key revoked",
     "panel_settings.updated": "Panel settings updated",
     "panel_settings.smtp_removed": "SMTP settings removed",
     "role.created": "Role created",
@@ -76,6 +74,8 @@ const actionLabels: Record<string, string> = {
     "roles.initialized": "Roles initialized",
     "owner.granted": "Owner access granted",
     "owner.transferred": "Ownership transferred",
+    "instances.suspended": "Instance suspended",
+    "instances.unsuspended": "Instance suspension lifted",
     "vnode.created": "vNode registered",
     "vnode.updated": "vNode updated",
     "vnode.deleted": "vNode removed",
@@ -87,164 +87,6 @@ const actionLabels: Record<string, string> = {
     "location.updated": "vNode location updated",
     "location.deleted": "vNode location deleted",
 };
-function human(value: string) {
-    return value
-        .split(/[._-]/)
-        .map((part, i) =>
-            i === 0 ? part[0].toUpperCase() + part.slice(1) : part,
-        )
-        .join(" ")
-        .replace(/\bVnodes\b|\bvnodes\b/g, "vNodes")
-        .replace(/\bVnode\b|\bvnode\b/g, "vNode");
-}
-function PermissionList({
-    catalog,
-    search,
-    everyone,
-    editable,
-    mask,
-    instanceMask,
-    setMask,
-    setInstanceMask,
-}: {
-    catalog: Permission[];
-    search: string;
-    everyone: boolean;
-    editable: boolean;
-    mask: bigint;
-    instanceMask: bigint;
-    setMask: (value: bigint) => void;
-    setInstanceMask: (value: bigint) => void;
-}) {
-    const { access } = useAuth();
-    const instanceLimit = BigInt(access.effective_instance_permissions ?? "0");
-    const query = search.trim().toLowerCase();
-    const matches = catalog.filter(
-        ({ available, name, description }) =>
-            available &&
-            [name, human(name), description].some((text) =>
-                text.toLowerCase().includes(query),
-            ),
-    );
-    const enabled = matches.filter(
-        ({ bit }) => ((mask | instanceMask) & (1n << BigInt(bit))) !== 0n,
-    );
-    const groups = new Map<string, Permission[]>();
-    for (const permission of matches) {
-        const group = permission.name.split(".")[0];
-        const rows = groups.get(group) ?? [];
-        rows.push(permission);
-        groups.set(group, rows);
-    }
-
-    function row(permission: Permission) {
-        const bit = 1n << BigInt(permission.bit);
-        const instances = permission.name.startsWith("instances.");
-        const name = human(permission.name.replace(/^instances\./, ""));
-        const label = (
-            <span>
-                <strong>{name}</strong>
-                <small>{permission.description}</small>
-            </span>
-        );
-        const panel = (
-            <Checkbox
-                aria-label={instances ? name + " · All instances" : name}
-                checked={(mask & bit) !== 0n}
-                disabled={
-                    !editable ||
-                    !allowed(access, permission.bit) ||
-                    (everyone && permission.bit === 0)
-                }
-                onCheckedChange={(checked) =>
-                    setMask(checked === true ? mask | bit : mask & ~bit)
-                }
-            />
-        );
-        if (!instances) {
-            return (
-                <Label key={permission.bit} className="permission-row">
-                    {panel}
-                    {label}
-                </Label>
-            );
-        }
-
-        return (
-            <div
-                key={permission.bit}
-                className="permission-row permission-scopes"
-            >
-                {label}
-                {permission.instance_scoped ? (
-                    <Label>
-                        <Checkbox
-                            aria-label={name + " · Own and shared instances"}
-                            checked={(instanceMask & bit) !== 0n}
-                            disabled={!editable || (instanceLimit & bit) === 0n}
-                            onCheckedChange={(checked) =>
-                                setInstanceMask(
-                                    checked === true
-                                        ? instanceMask | bit
-                                        : instanceMask & ~bit,
-                                )
-                            }
-                        />
-                    </Label>
-                ) : (
-                    <span title="Admin only" aria-label="Admin only">
-                        —
-                    </span>
-                )}
-                <Label>{panel}</Label>
-            </div>
-        );
-    }
-
-    if (!catalog.length)
-        return (
-            <p className="muted">
-                Permission details are unavailable. Close this dialog and
-                refresh the page to try again.
-            </p>
-        );
-    if (!matches.length)
-        return <p className="muted">No matching permissions.</p>;
-    return (
-        <>
-            <p className="muted permission-count">
-                {matches.length} permissions · {enabled.length} enabled
-            </p>
-            <div className="permission-list">
-                {Array.from(groups, ([group, permissions]) => (
-                    <div key={group}>
-                        {group === "instances" ? (
-                            <>
-                                <p className="permission-scope-note">
-                                    Enable View in each scope you use. Workspace
-                                    members also need a matching workspace
-                                    grant. Access to all instances requires
-                                    admin panel access.
-                                </p>
-                                <h3 className="permission-category permission-scopes">
-                                    Instances
-                                    <span>Own &amp; shared</span>
-                                    <span>All instances</span>
-                                </h3>
-                            </>
-                        ) : (
-                            <h3 className="permission-category">
-                                {human(group)}
-                            </h3>
-                        )}
-                        {permissions.map(row)}
-                    </div>
-                ))}
-            </div>
-        </>
-    );
-}
-
 export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
     const { access, refresh: refreshAccess } = useAuth();
     const can = (bit: number) => allowed(access, bit);
@@ -320,9 +162,12 @@ export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
                                     </strong>
                                     <small>
                                         {" "}
-                                        {event.actor_id
-                                            ? `Account ${event.actor_id}`
-                                            : "System"}
+                                        {event.metadata?.panel_api_key_id
+                                            ? "Panel key " +
+                                              event.metadata.panel_api_key_id
+                                            : event.actor_id
+                                              ? `Account ${event.actor_id}`
+                                              : "System"}
                                     </small>
                                 </div>
                                 <time>{date(event.created_at)}</time>

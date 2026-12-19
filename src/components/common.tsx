@@ -203,7 +203,8 @@ export function Dialog({
                 }}
                 onCloseAutoFocus={(event) => {
                     event.preventDefault();
-                    if (trigger.current?.isConnected) trigger.current.focus();
+                    if (trigger.current?.isConnected)
+                        trigger.current.focus({ preventScroll: true });
                 }}
             >
                 <div className="dialog-heading">
@@ -216,7 +217,6 @@ export function Dialog({
                         {title}
                     </DialogTitle>
                     <Button
-                        autoFocus
                         type="button"
                         variant="ghost"
                         size="icon"
@@ -244,6 +244,7 @@ export function Confirm({
     action,
     tone = "danger",
     confirmation,
+    children,
     onConfirm,
     onClose,
 }: {
@@ -252,6 +253,7 @@ export function Confirm({
     action: string;
     tone?: "primary" | "danger";
     confirmation?: string;
+    children?: ReactNode;
     onConfirm: () => void | Promise<void>;
     onClose: () => void;
 }) {
@@ -278,7 +280,8 @@ export function Confirm({
                 className="vertex-dialog"
                 onCloseAutoFocus={(event) => {
                     event.preventDefault();
-                    if (trigger.current?.isConnected) trigger.current.focus();
+                    if (trigger.current?.isConnected)
+                        trigger.current.focus({ preventScroll: true });
                 }}
             >
                 <AlertDialogHeader>
@@ -287,6 +290,7 @@ export function Confirm({
                         {description}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
+                {children && <fieldset disabled={busy}>{children}</fieldset>}
                 {confirmation && (
                     <Label>
                         Type “{confirmation}” to confirm

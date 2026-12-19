@@ -1,0 +1,85 @@
+.vertex-dialog:has(.api-key-form) {
+    width: min(660px, calc(100vw - 32px));
+    max-width: min(660px, calc(100vw - 32px));
+}
+.vertex-dialog .api-key-form {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100svh - 162px);
+    gap: 12px;
+}
+.api-key-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 4px;
+    margin: -4px;
+}
+.api-key-body > :not(.api-key-scopes) {
+    flex-shrink: 0;
+}
+.api-key-scopes {
+    display: flex;
+    flex-direction: column;
+    min-height: 165px;
+}
+.api-key-form .dialog-actions {
+    margin-top: 0;
+}
+.api-key-form input[type="search"],
+.api-key-form .permission-count {
+    margin: 0;
+}
+.api-key-form .permission-count {
+    font-size: 13px;
+}
+.api-key-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+}
+.api-key-body > label,
+.api-key-fields label {
+    display: grid;
+    margin: 0;
+    gap: 8px;
+}
+.api-key-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.api-key-form .permission-list {
+    max-height: 330px;
+    margin-top: 6px;
+}
+.api-key-token {
+    display: block;
+    overflow-wrap: anywhere;
+    user-select: all;
+    margin: 16px 0;
+    padding: 14px;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+.api-key-grants {
+    font-size: 13px;
+    margin-top: 6px;
+}
+.api-key-grants summary {
+    color: var(--accent);
+    cursor: pointer;
+}
+.api-key-grants p {
+    margin-top: 6px;
+    max-width: 70ch;
+}
+@media (max-width: 480px) {
+    .api-key-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

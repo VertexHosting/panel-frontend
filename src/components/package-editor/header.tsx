@@ -24,7 +24,7 @@ type Action = "validate" | "save" | "download" | "replace";
 type Props = {
     title: string;
     filename: string;
-    extension: ".vbp" | ".vpt";
+    extension: ".vbp" | ".vpt" | ".vpx";
     archive?: File;
     dirty: boolean;
     busy: Action | "open" | "preview" | null;
@@ -171,7 +171,11 @@ export function PackageHeader({
                             ) : (
                                 <Save />
                             )}
-                            {original ? "Save as copy" : "Save to library"}
+                            {original
+                                ? "Save as copy"
+                                : extension === ".vpx"
+                                  ? "Install"
+                                  : "Save to library"}
                         </Button>
                         {replaceAllowed && (
                             <DropdownMenu>

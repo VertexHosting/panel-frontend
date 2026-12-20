@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Clock3, Server } from "lucide-react";
+import { actionLabel } from "./admin/audit-details";
 import { adminTools } from "@/lib/admin-navigation";
 import { useAuth, allowed } from "@/lib/auth";
 import { NodeStatus } from "./node-monitor";
@@ -135,23 +136,7 @@ export function AdminOverview() {
                                         <span className="activity-pin" />
                                         <div>
                                             <strong>
-                                                {event.action
-                                                    .split(/[._-]/)
-                                                    .map((part, i) =>
-                                                        i === 0
-                                                            ? part[0].toUpperCase() +
-                                                              part.slice(1)
-                                                            : part,
-                                                    )
-                                                    .join(" ")
-                                                    .replace(
-                                                        /^Vnode\b/,
-                                                        "vNode",
-                                                    )
-                                                    .replace(
-                                                        /^Vnodes\b/,
-                                                        "vNodes",
-                                                    )}
+                                                {actionLabel(event.action)}
                                             </strong>
                                             <time>
                                                 {date(event.created_at)}

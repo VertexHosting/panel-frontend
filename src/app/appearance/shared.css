@@ -381,7 +381,19 @@ html .vertex-dialog[data-state="closed"] {
 html :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
     background: #03040882;
     backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+}
+/* WebKit can stall when the moving sheet and the entire viewport both sample
+   the page behind them. Keep glass on the sheet and fade a plain dimmer. */
+@supports (-webkit-backdrop-filter: blur(0)) {
+    html :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
+        background: #03040899;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        will-change: opacity;
+    }
+    html .vertex-dialog {
+        will-change: transform, opacity;
+    }
 }
 html
     .vertex-dialog

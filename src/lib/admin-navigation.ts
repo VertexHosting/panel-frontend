@@ -1,6 +1,7 @@
 import {
     Box,
     Package,
+    Puzzle,
     MapPin,
     Server,
     Users,
@@ -74,6 +75,14 @@ export const adminTools = [
         label: "Audit logs",
         icon: ScrollText,
         bit: 96,
+    },
+    {
+        href: "/admin/extensions",
+        detail: "Packages, access and backends",
+        group: "System",
+        label: "Extensions",
+        icon: Puzzle,
+        bit: 189,
     },
     {
         href: "/admin/config",

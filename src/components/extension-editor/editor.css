@@ -1,0 +1,61 @@
+.vpx-editor .file-editor {
+    flex: none;
+    height: clamp(330px, 56vh, 900px);
+}
+.vpx-editor .pe-file-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+.vpx-editor .pe-section .pe-grid {
+    align-items: end;
+}
+.vpx-editor .pe-grid .pe-switch {
+    min-height: 44px;
+}
+.vpx-editor .pe-section h3 {
+    min-width: 0;
+}
+.vpx-editor .vpx-binary {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    padding: 24px;
+    background: var(--deep);
+    border-radius: 12px;
+}
+.vpx-editor .vpx-binary div {
+    width: 100%;
+    height: min(36vh, 300px);
+    background: center / contain no-repeat;
+}
+
+.vpx-editor .vpx-files {
+    gap: 12px;
+}
+.vpx-editor .vpx-file-bar {
+    padding-top: 8px;
+    border-top: 1px solid var(--line-strong);
+}
+.vpx-editor .vpx-file-bar code {
+    min-width: 0;
+    font-size: 13px;
+}
+.vpx-editor .vpx-file-tools {
+    margin-left: auto;
+    gap: 4px;
+}
+.vpx-editor .vpx-file-tools button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+}
+.vpx-editor .vpx-files .file-editor-info {
+    order: 1;
+    justify-content: end;
+}
+.vpx-editor .vpx-files .file-editor-info code {
+    display: none;
+}
+.vpx-editor .extension-frame {
+    overflow: hidden;
+    border-radius: 18px;
+}

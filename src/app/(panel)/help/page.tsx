@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { ArrowUpRight, ChevronRight, Search, X } from "lucide-react";
 import { ErrorNotice, Skeleton } from "@/components/common";
 import { Input } from "@/components/ui/input";

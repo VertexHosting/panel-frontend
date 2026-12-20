@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { Tabs, Popover } from "radix-ui";
-import { human, PermissionList, type Permission } from "./permission-list";
+import { Tabs } from "radix-ui";
+import { PermissionList, type Permission } from "./permission-list";
 import { useRef, useState } from "react";
 import {
     Plus,
@@ -17,23 +17,20 @@ import {
     LockKeyhole,
     UserMinus,
 } from "lucide-react";
-import { api, displayName } from "@/lib/api";
+import { api } from "@/lib/api";
 import {
     MemberPicker,
     MemberSearchInput,
-    initials,
     useMemberFilter,
 } from "./member-search";
 import { useAuth, allowed, canManageRole } from "@/lib/auth";
-import { useData, date } from "@/lib/data";
+import { useData } from "@/lib/data";
+import { PageHeader, Skeleton, ErrorNotice, Dialog, Confirm } from "./common";
 import {
-    PageHeader,
-    Skeleton,
-    ErrorNotice,
-    Empty,
-    Dialog,
-    Confirm,
-} from "./common";
+    MemberProfileCard,
+    memberLabel,
+    type ProfileMember,
+} from "./member-profile";
 import { ResourceForm } from "./resource-form";
 type Role = {
     id: string;
@@ -45,63 +42,12 @@ type Role = {
     permissions: string;
     instance_permissions: string;
 };
-type RoleMember = {
-    user_id: string;
-    username: string;
-    name: string;
-    assigned_at: string;
-};
-type Event = {
-    id: string;
-    action: string;
-    actor_id: string | null;
-    metadata?: { panel_api_key_id?: string };
-    created_at: string;
-};
-const actionLabels: Record<string, string> = {
-    "panel_api_key.created": "Panel API key created",
-    "panel_api_key.revoked": "Panel API key revoked",
-    "api_key.created": "API key created",
-    "api_key.revoked": "API key revoked",
-    "panel_settings.updated": "Panel settings updated",
-    "panel_settings.smtp_removed": "SMTP settings removed",
-    "role.created": "Role created",
-    "role.updated": "Role updated",
-    "role.deleted": "Role deleted",
-    "role.moved": "Role reordered",
-    "role.assigned": "Role assigned",
-    "role.revoked": "Role removed",
-    "roles.initialized": "Roles initialized",
-    "owner.granted": "Owner access granted",
-    "owner.transferred": "Ownership transferred",
-    "instances.suspended": "Instance suspended",
-    "instances.unsuspended": "Instance suspension lifted",
-    "vnode.created": "vNode registered",
-    "vnode.updated": "vNode updated",
-    "vnode.deleted": "vNode removed",
-    "vnode.endpoint_changed": "vNode endpoint changed",
-    "vnode.maintenance_changed": "vNode maintenance changed",
-    "vnode.credentials_rotated": "vNode API key replaced",
-    "vnode.credentials_rewrapped": "vNode API key re-encrypted",
-    "location.created": "vNode location created",
-    "location.updated": "vNode location updated",
-    "location.deleted": "vNode location deleted",
-};
-export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
+type RoleMember = ProfileMember & { assigned_at: string };
+export function AccessManagement() {
     const { access, refresh: refreshAccess } = useAuth();
     const can = (bit: number) => allowed(access, bit);
-    const [cursor, setCursor] = useState("");
-    const roles = useData<Role[]>(
-        kind === "roles" && can(16) ? "/roles" : null,
-    );
-    const catalog = useData<Permission[]>(
-        kind === "roles" && can(10) ? "/permissions" : null,
-    );
-    const audit = useData<{ events: Event[]; next_cursor: string | null }>(
-        kind === "audit" && can(96)
-            ? `/access/audit-log?limit=50${cursor ? `&before=${cursor}` : ""}`
-            : null,
-    );
+    const roles = useData<Role[]>(can(16) ? "/roles" : null);
+    const catalog = useData<Permission[]>(can(10) ? "/permissions" : null);
     const [selected, setSelected] = useState<Role | null>(null);
     const [creating, setCreating] = useState(false);
     const [deleting, setDeleting] = useState<Role | null>(null);
@@ -135,70 +81,9 @@ export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
         void roles.refresh();
         void refreshAccess();
     };
-    if (!can(kind === "roles" ? 16 : 96))
+    if (!can(16))
         return (
             <ErrorNotice message="You don’t have permission to view this page." />
-        );
-    if (kind === "audit")
-        return (
-            <>
-                <PageHeader
-                    title="Audit logs"
-                    description="Recorded changes to platform access and infrastructure."
-                />
-                {audit.loading ? (
-                    <Skeleton />
-                ) : audit.error ? (
-                    <ErrorNotice message={audit.error} retry={audit.refresh} />
-                ) : audit.data?.events.length ? (
-                    <div className="audit-list">
-                        {audit.data.events.map((event) => (
-                            <div className="audit-row" key={event.id}>
-                                <Shield size={17} />
-                                <div>
-                                    <strong>
-                                        {actionLabels[event.action] ??
-                                            human(event.action)}
-                                    </strong>
-                                    <small>
-                                        {" "}
-                                        {event.metadata?.panel_api_key_id
-                                            ? "Panel key " +
-                                              event.metadata.panel_api_key_id
-                                            : event.actor_id
-                                              ? `Account ${event.actor_id}`
-                                              : "System"}
-                                    </small>
-                                </div>
-                                <time>{date(event.created_at)}</time>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <Empty
-                        title="No activity recorded"
-                        description="Access and infrastructure changes will appear here."
-                    />
-                )}
-                <div className="pagination">
-                    {cursor && (
-                        <Button
-                            className="secondary"
-                            onClick={() => setCursor("")}
-                        >
-                            Back to latest
-                        </Button>
-                    )}
-                    {audit.data?.next_cursor && (
-                        <Button
-                            className="secondary"
-                            onClick={() => setCursor(audit.data!.next_cursor!)}
-                        >
-                            Older events
-                        </Button>
-                    )}
-                </div>
-            </>
         );
     return (
         <>
@@ -452,10 +337,6 @@ export function AccessManagement({ kind }: { kind: "roles" | "audit" }) {
         </>
     );
 }
-function memberLabel({ name, username }: { name: string; username: string }) {
-    return name ? name + " (@" + username + ")" : "@" + username;
-}
-
 function RoleDetails({
     role,
     catalog,
@@ -953,40 +834,7 @@ function RoleMemberRow({
     const label = memberLabel(member);
     return (
         <li className="member-row">
-            <Popover.Root>
-                <Popover.Trigger asChild>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        className="member-profile-card"
-                        aria-label={`View profile for ${label}`}
-                    >
-                        <span className="member-avatar" aria-hidden>
-                            {initials(member.name, member.username)}
-                        </span>
-                        <span>
-                            <strong>
-                                {displayName(member.name, member.username)}
-                            </strong>
-                            {member.name && <small>@{member.username}</small>}
-                        </span>
-                        <ChevronRight size={15} aria-hidden />
-                    </Button>
-                </Popover.Trigger>
-                <Popover.Portal>
-                    <Popover.Content
-                        className="member-profile-popover"
-                        side="right"
-                        align="start"
-                        sideOffset={10}
-                        collisionPadding={16}
-                        hideWhenDetached
-                        aria-label={`Profile for ${label}`}
-                    >
-                        <MemberProfile member={member} />
-                    </Popover.Content>
-                </Popover.Portal>
-            </Popover.Root>
+            <MemberProfileCard member={member} />
             {onRemove && (
                 <Button
                     type="button"
@@ -1001,55 +849,5 @@ function RoleMemberRow({
                 </Button>
             )}
         </li>
-    );
-}
-
-function MemberProfile({ member }: { member: RoleMember }) {
-    const { access } = useAuth();
-    const roles = useData<Role[]>(
-        allowed(access, 32) ? `/users/${member.user_id}/roles` : null,
-    );
-    return (
-        <>
-            <div className="member-profile-heading">
-                <span className="member-avatar">
-                    {initials(member.name, member.username)}
-                </span>
-                <div>
-                    <strong>{displayName(member.name, member.username)}</strong>
-                    {member.name && <p className="muted">@{member.username}</p>}
-                </div>
-            </div>
-            <p className="member-assignment-date muted">
-                Role assigned{" "}
-                <time dateTime={member.assigned_at}>
-                    {date(member.assigned_at)}
-                </time>
-            </p>
-            {allowed(access, 32) && (
-                <section>
-                    <h3>Roles</h3>
-                    {roles.loading ? (
-                        <Skeleton />
-                    ) : roles.error ? (
-                        <ErrorNotice message={roles.error} />
-                    ) : (
-                        <div className="profile-role-list">
-                            {roles.data
-                                ?.filter((role) => role.kind !== "everyone")
-                                .map((role) => (
-                                    <span key={role.id}>{role.name}</span>
-                                ))}
-                            {roles.data &&
-                                !roles.data.some(
-                                    (role) => role.kind !== "everyone",
-                                ) && (
-                                    <p className="muted">No assigned roles.</p>
-                                )}
-                        </div>
-                    )}
-                </section>
-            )}
-        </>
     );
 }

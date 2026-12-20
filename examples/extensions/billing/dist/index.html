@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Billing preview</title>
+        <link rel="stylesheet" href="./style.css" />
+        <script type="module" src="./app.js"></script>
+    </head>
+    <body>
+        <header>
+            <div class="icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="3" />
+                    <path d="M2 10h20M6 15h4" />
+                </svg>
+            </div>
+            <div class="identity">
+                <h2>
+                    <span id="heading">Monthly plan</span> <small>Demo</small>
+                </h2>
+                <p id="subtitle"></p>
+            </div>
+            <div class="amount" id="amount">€12.00 <span>/ month</span></div>
+            <button id="open" type="button"></button>
+        </header>
+        <main hidden>
+            <h3>Plan details</h3>
+            <dl>
+                <div>
+                    <dt>Service</dt>
+                    <dd id="service"></dd>
+                </div>
+                <div>
+                    <dt>Billing cycle</dt>
+                    <dd>Monthly</dd>
+                </div>
+                <div>
+                    <dt>Next payment</dt>
+                    <dd id="payment"></dd>
+                </div>
+            </dl>
+        </main>
+        <section id="invoices" hidden></section>
+        <template id="invoice">
+            <details>
+                <summary>
+                    <span class="period"></span>
+                    <span class="paid">Paid</span>
+                    <strong>€12.00</strong>
+                </summary>
+                <dl>
+                    <div>
+                        <dt>Compute</dt>
+                        <dd>€10.00</dd>
+                    </div>
+                    <div>
+                        <dt>Storage</dt>
+                        <dd>€2.00</dd>
+                    </div>
+                </dl>
+            </details>
+        </template>
+    </body>
+</html>

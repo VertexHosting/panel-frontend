@@ -372,8 +372,6 @@ html[data-appearance="cloud"] {
     }
     & :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
         background: #08090e61;
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
     }
     &
         .vertex-dialog

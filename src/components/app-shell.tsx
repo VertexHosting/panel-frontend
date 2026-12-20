@@ -1,17 +1,20 @@
 "use client";
 import { AnimatePresence } from "motion/react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { useEffect, useState, type ReactNode } from "react";
 import {
     BookOpen,
     LayoutDashboard,
     Layers3,
+    PanelsTopLeft,
     Settings2,
     Shield,
     ScrollText,
     UserRound,
 } from "lucide-react";
 import { adminTools } from "@/lib/admin-navigation";
+import { extensionLinks, Registry, useRegistry } from "@/lib/extensions";
 import { api } from "@/lib/api";
 import { allowed, ADMIN_ACCESS, useSession } from "@/lib/auth";
 import {
@@ -30,7 +33,7 @@ const accountNavigation: Destination[] = [
     { href: "/preferences", label: "Preferences", icon: Settings2 },
 ];
 const helpPage: Destination = { href: "/help", label: "Help", icon: BookOpen };
-const workspaceNavigation: Destination[] = [
+const workspacePages: Destination[] = [
     { href: "/", label: "Overview", icon: LayoutDashboard },
     { href: "/workspaces", label: "Workspaces", icon: Layers3 },
 ];
@@ -47,8 +50,18 @@ const adminPages = [
 
 export function AppShell({ children }: { children: ReactNode }) {
     const { user, access, loading, error, signOut } = useSession();
+    const registry = useRegistry(!!user && !!access);
+    const workspaceNavigation: Destination[] = [
+        ...workspacePages,
+        ...extensionLinks(registry.extensions, "workspace.navigation").map(
+            (link) => ({
+                ...link,
+                icon: PanelsTopLeft,
+            }),
+        ),
+    ];
     const path = usePathname();
-    const router = useRouter();
+    const { replace } = useRouter();
     const [collapsed, setCollapsed] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [actionError, setActionError] = useState("");
@@ -83,9 +96,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     }, [path]);
     useEffect(() => {
         if (loading || error) return;
-        if (!user) router.replace("/login");
-        else if (access && blocked) router.replace(canAdmin ? "/admin" : "/");
-    }, [loading, user, access, error, blocked, canAdmin, router]);
+        if (!user) replace("/login");
+        else if (access && blocked) replace(canAdmin ? "/admin" : "/");
+    }, [loading, user, access, error, blocked, canAdmin, replace]);
     useEffect(() => {
         const key = (event: KeyboardEvent) => {
             if (
@@ -139,7 +152,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     try {
                         await api("/auth/logout", "POST", {});
                         signOut();
-                        router.replace("/login");
+                        replace("/login");
                     } catch (error) {
                         setActionError((error as Error).message);
                     }
@@ -156,7 +169,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={section}
             >
                 {actionError && <ErrorNotice message={actionError} />}
-                <PageTransition route={path}>{children}</PageTransition>
+                <Registry.Provider value={registry}>
+                    <PageTransition route={path}>{children}</PageTransition>
+                </Registry.Provider>
             </main>
             <AnimatePresence propagate>
                 {searchOpen && (

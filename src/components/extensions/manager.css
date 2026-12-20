@@ -1,0 +1,222 @@
+.vpx-manager {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    --inset: 22px;
+}
+.vpx-manager :is(small, .muted),
+.vpx-picker small {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+.vpx-contents summary,
+.vpx-bar,
+.vpx-controls,
+.vpx-audience,
+.vpx-accounts li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.vpx-contents summary {
+    cursor: pointer;
+    list-style: none;
+    font-weight: 500;
+}
+.vpx-manager summary::-webkit-details-marker {
+    display: none;
+}
+.vpx-setting.vpx-setup {
+    padding: 16px var(--inset);
+    font-size: 14px;
+}
+.vpx-setting.vpx-setup > svg,
+.vpx-controls [data-enabled="true"] {
+    color: var(--accent);
+}
+.vpx-manager summary > svg:last-child,
+.vpx-chevron {
+    margin-left: auto;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: transform 180ms var(--ease);
+}
+.vpx-manager details[open] > summary > svg:last-child,
+.vpx-summary[aria-expanded="true"] .vpx-chevron {
+    transform: rotate(90deg);
+}
+.vpx-bar {
+    padding: 12px var(--inset);
+    gap: 20px;
+}
+.vpx-row + .vpx-row {
+    border-top: 1px solid var(--line);
+}
+.vpx-bar button.vpx-summary {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+    height: auto;
+    text-align: left;
+    white-space: normal;
+    gap: 14px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 6px 8px;
+    margin-left: -8px;
+}
+.vpx-bar button.vpx-summary:hover {
+    background: var(--hover);
+}
+.vpx-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+}
+.vpx-icon svg {
+    width: 21px;
+    height: 21px;
+}
+.vpx-empty .vpx-icon {
+    margin: 0 auto 14px;
+}
+.vpx-identity,
+.vpx-setting div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.vpx-manager strong {
+    font-size: 14px;
+    font-weight: 550;
+}
+.vpx-identity strong span {
+    margin-left: 4px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+}
+.vpx-details {
+    margin: 0 var(--inset) 6px calc(var(--inset) + 54px);
+    font-size: 13px;
+}
+.vpx-setting,
+.vpx-contents {
+    border-top: 1px solid var(--line);
+}
+.vpx-setting {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 0;
+}
+.vpx-setting > svg,
+.vpx-contents svg,
+.vpx-contents dt {
+    color: var(--muted);
+}
+.vpx-setting strong {
+    font-size: inherit;
+}
+.vpx-contents summary {
+    padding: 16px 0;
+}
+.vpx-contents dl {
+    display: grid;
+    gap: 10px;
+    padding: 4px 0 16px 28px;
+    font-size: 12px;
+}
+.vpx-contents dl > div {
+    display: grid;
+    grid-template-columns: minmax(100px, 22%) minmax(0, 1fr);
+    gap: 8px;
+}
+.vpx-contents dd {
+    overflow-wrap: anywhere;
+}
+.vpx-contents dd code {
+    font-size: 0.95em;
+}
+.guest-form .vpx-picker {
+    flex-direction: column;
+    overflow-wrap: anywhere;
+    text-align: center;
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    background: var(--hover);
+}
+.vpx-audience,
+.vpx-accounts li {
+    justify-content: space-between;
+    font-size: 13px;
+}
+.vpx-accounts {
+    display: grid;
+    max-height: 25vh;
+    overflow: auto;
+    padding-inline: 12px;
+    background: var(--deep);
+    border-radius: 10px;
+}
+.vpx-accounts li {
+    overflow-wrap: anywhere;
+    padding: 6px 0;
+    min-height: 38px;
+}
+.vpx-accounts li + li {
+    border-top: 1px solid var(--line);
+}
+.vpx-secret {
+    display: block;
+    overflow-wrap: anywhere;
+    padding: 14px;
+    background: var(--deep);
+    border-radius: 10px;
+    user-select: all;
+    -webkit-user-select: all;
+}
+@media (max-width: 650px) {
+    .vpx-manager {
+        --inset: 14px;
+    }
+    .vpx-bar,
+    .vpx-controls,
+    .vpx-bar button.vpx-summary {
+        gap: 8px;
+    }
+    .vpx-bar .vpx-icon,
+    .vpx-controls:has([role="switch"]) > span {
+        display: none;
+    }
+    .vpx-details {
+        margin-inline: var(--inset);
+    }
+    .vpx-contents dl {
+        padding-left: 0;
+    }
+    .vpx-contents dl > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+}
+@media (max-width: 420px) {
+    .vpx-setting {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+    .vpx-setting button {
+        grid-column: 2;
+        justify-self: start;
+    }
+}

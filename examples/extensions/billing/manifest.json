@@ -1,0 +1,27 @@
+{
+    "format_version": 1,
+    "id": "vertex.billing",
+    "name": "Billing",
+    "version": "0.1.0",
+    "pages": [
+        { "id": "overview", "title": "Billing", "entry": "index.html" },
+        { "id": "invoices", "title": "Invoices", "entry": "index.html" }
+    ],
+    "slots": [
+        {
+            "slot": "workspace.navigation",
+            "page": "overview",
+            "label": "Billing"
+        },
+        {
+            "slot": "instance.actions",
+            "page": "overview",
+            "label": "Manage billing"
+        },
+        {
+            "slot": "instance.overview",
+            "entry": "index.html",
+            "title": "Billing summary"
+        }
+    ]
+}

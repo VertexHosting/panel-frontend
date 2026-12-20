@@ -1,4 +1,5 @@
-import { AccessManagement } from "@/components/access-management";
+import { AuditLog } from "@/components/admin/audit-log";
+
 export default function Page() {
-    return <AccessManagement kind="audit" />;
+    return <AuditLog />;
 }

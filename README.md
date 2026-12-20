@@ -10,6 +10,10 @@ Next.js, TypeScript and shadcn/ui. Run `npm install`, then `npm run dev` on port
 
 Copy `.env.example` to `.env.local` to set NEXT_PUBLIC_API_URL. Configure the API's FRONTEND_URL with the exact frontend origin. Sessions use HttpOnly cookies; production frontend and API must use HTTPS on the same site.
 
+## Frontend extensions
+
+Use `npm run dev:extensions` to preview the sample billing extension locally. Sign in at [localhost:3000](http://localhost:3000) and open Billing or a customer instance. Run `npm run pack:extension` to build a `.vpx` file. See the [extension walkthrough](docs/extensions.md) for the manifest, bridge and custom package commands.
+
 ## Linux installation
 
 Use the [vPanel installer](https://github.com/VertexHosting/panel-api/blob/main/docs/install.md) from the API repository to install both services. The packaged frontend runs on `127.0.0.1:22017` and uses the panel's own origin for `/v1` requests.

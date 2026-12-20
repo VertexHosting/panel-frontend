@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { Box, Monitor, Plus, ChevronRight, LockKeyhole } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { api, deploymentPause, type VNode } from "@/lib/api";

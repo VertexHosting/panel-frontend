@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
 import vertexIcon from "@/assets/vertex-icon.png";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
     DropdownMenu,
@@ -53,6 +54,7 @@ export type Destination = {
     label: string;
     icon: LucideIcon;
     group?: string;
+    activePrefix?: string;
 };
 export function Brand() {
     const { data } = usePanelConfig();
@@ -419,12 +421,18 @@ export function SectionNavigation({
     const [narrow, setNarrow] = useState(false);
     const overflow = cloud && narrow && navigation.length > 4;
     const visible = overflow ? navigation.slice(0, 3) : navigation;
-    const current = navigation.find(
-        ({ href }) =>
-            path === href ||
-            (href === "/" && path.startsWith("/instances/")) ||
-            (href !== "/" && href !== "/admin" && path.startsWith(href + "/")),
-    );
+    const current =
+        navigation.find(
+            ({ href }) =>
+                path === href ||
+                (href === "/" && path.startsWith("/instances/")) ||
+                (href !== "/" &&
+                    href !== "/admin" &&
+                    path.startsWith(href + "/")),
+        ) ??
+        navigation.find(
+            ({ activePrefix }) => activePrefix && path.startsWith(activePrefix),
+        );
 
     useEffect(() => {
         if (!cloud) return;

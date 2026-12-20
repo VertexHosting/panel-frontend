@@ -2,7 +2,7 @@
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { api, type User } from "@/lib/api";
 import { allowed, useAuth } from "@/lib/auth";
 import { Input } from "../ui/input";

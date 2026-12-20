@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { AnimatePresence } from "motion/react";
 import { Tabs } from "radix-ui";
 import { MotionTabList, NavigationIndicator } from "../navigation-indicator";
@@ -45,6 +45,7 @@ import {
     useInstanceAccess,
 } from "@/lib/instances";
 import { ErrorNotice, Skeleton, Confirm } from "../common";
+import { ExtensionSlot } from "../extensions/slot";
 import { ResourceUsage } from "./resources";
 import { Interfaces } from "../node-report";
 import { Button } from "../ui/button";
@@ -344,6 +345,9 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                     data-vp="instance-actions"
                     className="guest-tools instance-actions"
                 >
+                    {!admin && active && (
+                        <ExtensionSlot slot="instance.actions" instance={row} />
+                    )}
                     {active && (can(117) || can(118)) && (
                         <PowerButtons
                             groupLabel="Instance"
@@ -570,6 +574,12 @@ export function InstancePage({ id, admin }: { id: string; admin: boolean }) {
                                     </div>
                                 )}
                             </div>
+                            {!admin && (
+                                <ExtensionSlot
+                                    slot="instance.overview"
+                                    instance={row}
+                                />
+                            )}
                             {!admin &&
                                 row.workspace_id &&
                                 !row.can_move &&

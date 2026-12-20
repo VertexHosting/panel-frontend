@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/native-select";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { useState } from "react";
 import {
     Plus,

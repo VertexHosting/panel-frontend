@@ -27,7 +27,7 @@ export async function api<T>(
 
 export async function buildPackage(
     body: FormData,
-    library: "blueprints" | "themes" = "blueprints",
+    library: "blueprints" | "themes" | "extensions" = "blueprints",
 ) {
     const path = "/" + library + "/editor/build";
     const response = await request(path, "POST", body);
@@ -35,7 +35,28 @@ export async function buildPackage(
     return response.blob();
 }
 
-async function request(path: string, method: string, body?: unknown) {
+export async function writeRevision<T>(
+    path: string,
+    method: "POST" | "PUT" | "DELETE",
+    revision: string,
+    body?: unknown,
+) {
+    return readEnvelope<T>(await request(path, method, body, revision), path);
+}
+
+export async function downloadPackage(path: string) {
+    const response = await request(path, "GET");
+    if (!response.ok) return readEnvelope<never>(response, path);
+    return response.blob();
+}
+
+async function request(
+    path: string,
+    method: string,
+    body?: unknown,
+    revision?: string,
+) {
+    const binary = body instanceof Blob;
     const multipart = body instanceof FormData;
     return fetch(
         `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:22016"}/v1${path}`,
@@ -49,21 +70,27 @@ async function request(path: string, method: string, body?: unknown) {
                     ? 660000
                     : path.endsWith("/restart")
                       ? 610000
-                      : multipart || path.includes("/instances")
+                      : multipart || binary || path.includes("/instances")
                         ? 310000
                         : 20000,
             ),
             headers: {
                 "X-VPanel-Client": "web",
+                ...(revision ? { "If-Match": `"${revision}"` } : {}),
                 ...(body !== undefined && !multipart
-                    ? { "Content-Type": "application/json" }
+                    ? {
+                          "Content-Type": binary
+                              ? "application/octet-stream"
+                              : "application/json",
+                      }
                     : {}),
             },
-            body: multipart
-                ? body
-                : body === undefined
-                  ? undefined
-                  : JSON.stringify(body),
+            body:
+                multipart || binary
+                    ? body
+                    : body === undefined
+                      ? undefined
+                      : JSON.stringify(body),
         },
     ).catch((error: unknown) => {
         throw new Error(

@@ -4,6 +4,8 @@
     "private": true,
     "scripts": {
         "dev": "next dev --port 3000",
+        "pack:extension": "node scripts/pack-extension.mjs",
+        "dev:extensions": "node scripts/dev-extensions.mjs",
         "build": "next build",
         "start": "next start --port 3000",
         "typecheck": "tsc --noEmit",
@@ -25,6 +27,7 @@
         "lucide-react": "latest",
         "motion": "^15.0.2",
         "next": "latest",
+        "nextjs-toploader": "^3.9.17",
         "radix-ui": "^1.8.4",
         "react": "latest",
         "react-dom": "latest",
@@ -39,6 +42,7 @@
         "@types/node": "latest",
         "@types/react": "latest",
         "@types/react-dom": "latest",
+        "fflate": "^0.8.4",
         "prettier": "^3.10.2",
         "tailwindcss": "^4.3.5",
         "typescript": "latest"

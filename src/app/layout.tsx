@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 import "./appearance/shared.css";
 import "./appearance/desktop.css";
@@ -61,6 +62,13 @@ export default function RootLayout({
                 />
             </head>
             <body>
+                <NextTopLoader
+                    color="var(--accent, #94a5ff)"
+                    height={2}
+                    showSpinner={false}
+                    shadow={false}
+                    showForHashAnchor={false}
+                />
                 <Providers>{children}</Providers>
             </body>
         </html>

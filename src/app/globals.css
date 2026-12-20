@@ -1025,43 +1025,6 @@ button {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
-.audit-list {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 0 22px;
-    background: #15161a;
-}
-.audit-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 22px 0;
-    border-bottom: 1px solid var(--line);
-}
-.audit-row:last-child {
-    border: 0;
-}
-.audit-row > svg {
-    color: #6e7995;
-}
-.audit-row > div {
-    flex: 1;
-    min-width: 0;
-}
-.audit-row strong {
-    font-size: 12px;
-    font-weight: 500;
-}
-.audit-row small {
-    display: block;
-    color: var(--subtle);
-    font-size: 10px;
-    margin-top: 7px;
-}
-.audit-row time {
-    font-size: 11px;
-    color: var(--subtle);
-}
 /* Forms share focus, validation, spacing and feedback. */
 label {
     display: block;
@@ -1669,16 +1632,6 @@ form > button:last-child {
     .detail-summary {
         flex-wrap: wrap;
         gap: 12px;
-    }
-    .audit-list {
-        padding: 0 16px;
-    }
-    .audit-row {
-        flex-wrap: wrap;
-    }
-    .audit-row time {
-        padding-left: 31px;
-        width: 100%;
     }
     .session-row {
         flex-wrap: wrap;
@@ -2479,6 +2432,15 @@ h1[tabindex="-1"]:focus-visible {
     margin: 14px 0 0;
     font-size: 12px;
 }
+.member-open-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--accent);
+}
+.member-profile-heading + section,
 .member-assignment-date + section {
     margin-top: 16px;
     padding-top: 16px;

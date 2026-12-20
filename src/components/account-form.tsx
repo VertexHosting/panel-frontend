@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { LoaderCircle, Eye, EyeOff } from "lucide-react";
 import { Confirm } from "./common";
 import { api, type User } from "@/lib/api";

@@ -1,0 +1,39 @@
+.extension-page {
+    padding: clamp(18px, 2vw, 28px);
+}
+.instance-actions .extension-action {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 620px) {
+    .instance-actions .extension-action {
+        flex-basis: 100%;
+        padding-inline: 0;
+    }
+}
+.extension-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    overflow-wrap: anywhere;
+    color: var(--accent);
+}
+.extension-frame {
+    position: relative;
+    min-width: 0;
+}
+.extension-frame iframe {
+    display: block;
+    width: 100%;
+    height: 80px;
+    border: 0;
+    background: transparent;
+}
+.extension-frame[aria-busy="true"] iframe {
+    visibility: hidden;
+}
+.extension-frame [role="status"] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+}

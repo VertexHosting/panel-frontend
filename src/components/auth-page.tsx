@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import { useEffect, useRef, useState } from "react";
 import { usePanelConfig } from "@/lib/panel-config";
 import { useSession } from "@/lib/auth";
@@ -13,7 +14,7 @@ import { ErrorNotice } from "./common";
 
 export function AuthPage() {
     const path = usePathname();
-    const router = useRouter();
+    const { replace } = useRouter();
     const { user, access, loading, refresh, signOut } = useSession();
     const [token, setToken] = useState("");
     const config = usePanelConfig();
@@ -76,8 +77,8 @@ export function AuthPage() {
             access &&
             (path === "/login" || path === "/register")
         )
-            router.replace("/");
-    }, [loading, user, access, path, router]);
+            replace("/");
+    }, [loading, user, access, path, replace]);
     if (!spec) return <ErrorNotice message="Page not found" />;
     return (
         <main data-vp="auth" className="auth-layout">
@@ -157,7 +158,7 @@ export function AuthPage() {
                             }}
                             onSignedOut={() => {
                                 signOut();
-                                router.replace("/login");
+                                replace("/login");
                             }}
                         />
                     )}

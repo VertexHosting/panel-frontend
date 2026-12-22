@@ -138,7 +138,8 @@ function SettingsCard({ initial }: { initial: Settings }) {
                 <p className="notice" role="status">
                     Email is off. New registrations, account setup, password
                     resets and email changes are unavailable until a provider is
-                    enabled.
+                    enabled. Verified accounts can sign in without new IP
+                    checks.
                 </p>
             )}
             <div className="mail-servers">
@@ -221,7 +222,7 @@ function SettingsCard({ initial }: { initial: Settings }) {
                             smtp.host +
                             ". " +
                             (removingLastProvider
-                                ? "This is your only provider. New registrations, account setup, password resets and email changes will stop until you enable a provider."
+                                ? "This is your only provider. New registrations, account setup, password resets and email changes will stop. Verified accounts can sign in without new IP checks until you enable a provider."
                                 : usingSmtp
                                   ? "All new account emails will use the saved Resend key. Make sure Resend allows your sender address."
                                   : "Your current email delivery setting will stay the same.")
@@ -390,7 +391,8 @@ function ProviderForm({
                 <p className="notice error">
                     New registrations, account setup, verification emails,
                     password resets and email changes are unavailable while
-                    email is off.
+                    email is off. Verified accounts can sign in without new IP
+                    checks.
                 </p>
             ) : missing ? (
                 <p className="notice">

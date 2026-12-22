@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useRouter } from "nextjs-toploader/app";
 import { LoaderCircle, Eye, EyeOff } from "lucide-react";
 import { Confirm } from "./common";
-import { api, type User } from "@/lib/api";
+import { api, ApiError, type User } from "@/lib/api";
 
 type Field = { key: string; label: string; type?: string };
 export type FormSpec = {
@@ -55,6 +55,11 @@ export const authForms: Record<string, FormSpec> = {
         path: "/auth/verify-email",
         fields: [{ key: "token", label: "Verification code" }],
     },
+    "/auth/recognize-ip": {
+        title: "Review sign-in",
+        path: "/auth/recognize-ip",
+        fields: [{ key: "token", label: "Sign-in code" }],
+    },
     "/auth/setup": {
         title: "Set up your account",
         path: "/auth/setup",
@@ -98,6 +103,7 @@ export function AccountForm({
     const [busy, setBusy] = useState(false);
     const [feedback, setFeedback] = useState<{
         error: boolean;
+        checkEmail?: boolean;
         message: string;
     } | null>(null);
 
@@ -147,6 +153,21 @@ export function AccountForm({
                 ),
             );
         } catch (error) {
+            if (
+                spec.path === "/auth/login" &&
+                error instanceof ApiError &&
+                (error.reason === "unrecognized_ip" ||
+                    error.reason === "login_email_cooldown")
+            ) {
+                setVisible({});
+                setValues({ email: values.email, password: "" });
+                setFeedback({
+                    error: false,
+                    checkEmail: true,
+                    message: error.message,
+                });
+                return;
+            }
             setFeedback({
                 error: true,
                 message:
@@ -259,10 +280,22 @@ export function AccountForm({
                 {spec.hint && <p className="muted">{spec.hint}</p>}
                 {feedback && (
                     <p
-                        className={`notice ${feedback.error ? "error" : "success"}`}
+                        className={
+                            feedback.checkEmail
+                                ? "notice"
+                                : `notice ${feedback.error ? "error" : "success"}`
+                        }
                         role="status"
                     >
-                        {feedback.message}
+                        {feedback.checkEmail ? (
+                            <span>
+                                <strong>New sign-in location</strong>
+                                <br />
+                                {feedback.message}
+                            </span>
+                        ) : (
+                            feedback.message
+                        )}
                     </p>
                 )}
                 <Button

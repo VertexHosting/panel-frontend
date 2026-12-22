@@ -1,0 +1,16 @@
+{
+    "format_version": 1,
+    "id": "vertex.cron",
+    "name": "Cron builder",
+    "version": "1.0.0",
+    "pages": [
+        { "id": "builder", "title": "Cron builder", "entry": "index.html" }
+    ],
+    "slots": [
+        {
+            "slot": "workspace.navigation",
+            "page": "builder",
+            "label": "Cron builder"
+        }
+    ]
+}

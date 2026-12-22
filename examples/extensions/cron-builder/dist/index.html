@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Cron builder</title>
+        <link rel="stylesheet" href="./style.css" />
+        <script type="module" src="./app.js"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <svg class="clock" viewBox="0 0 56 56" aria-hidden="true">
+                    <circle class="face" cx="28" cy="28" r="26" />
+                    <circle
+                        class="ticks"
+                        cx="28"
+                        cy="28"
+                        r="21"
+                        pathLength="120"
+                        stroke-dasharray="0.5 9.5"
+                    />
+                    <path id="hours" d="M28 28V16" />
+                    <path id="minutes" d="M28 28V11" />
+                    <circle class="pivot" cx="28" cy="28" r="2.7" />
+                </svg>
+                <div class="summary">
+                    <h2 id="summary" aria-live="polite"></h2>
+                    <p>
+                        Preview only. Paste the expression into your scheduler
+                        to use it.
+                    </p>
+                </div>
+            </header>
+
+            <div class="layout">
+                <section class="builder" aria-label="Schedule settings">
+                    <div>
+                        <h3 id="repeat">Repeat</h3>
+                        <div
+                            class="segments"
+                            role="group"
+                            aria-labelledby="repeat"
+                        >
+                            <button type="button" data-mode="interval">
+                                Minutes
+                            </button>
+                            <button type="button" data-mode="hourly">
+                                Hourly
+                            </button>
+                            <button type="button" data-mode="daily">
+                                Daily
+                            </button>
+                            <button
+                                type="button"
+                                data-mode="weekly"
+                                aria-pressed="true"
+                            >
+                                Weekly
+                            </button>
+                            <button type="button" data-mode="monthly">
+                                Monthly
+                            </button>
+                            <button type="button" data-mode="custom">
+                                Custom
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="settings">
+                        <div id="week">
+                            <div class="line">
+                                <h3 id="day-label">Repeat on</h3>
+                                <button type="button" id="all" class="link">
+                                    Every day
+                                </button>
+                            </div>
+                            <div
+                                id="days"
+                                role="group"
+                                aria-labelledby="day-label"
+                            ></div>
+                        </div>
+                        <label class="line" id="interval-row" hidden
+                            >Run every
+                            <select
+                                id="interval"
+                                aria-label="Minute interval"
+                            ></select>
+                        </label>
+                        <label class="line" id="month-row" hidden
+                            >Day of the month
+                            <select
+                                id="day"
+                                aria-label="Day of the month"
+                            ></select>
+                        </label>
+                        <div id="time-row" class="line">
+                            <h3 id="time-label">At time</h3>
+                            <div
+                                class="time"
+                                role="group"
+                                aria-labelledby="time-label"
+                            >
+                                <select id="hour" aria-label="Hour"></select>
+                                <span id="separator">:</span>
+                                <select
+                                    id="minute"
+                                    aria-label="Minute"
+                                ></select>
+                            </div>
+                        </div>
+                        <div id="fields" hidden>
+                            <div class="parts">
+                                <label
+                                    >Minute<input
+                                        aria-label="Minute field"
+                                        placeholder="0–59"
+                                /></label>
+                                <label
+                                    >Hour<input
+                                        aria-label="Hour field"
+                                        placeholder="0–23"
+                                /></label>
+                                <label
+                                    >Day<input
+                                        aria-label="Day of month field"
+                                        placeholder="1–31"
+                                /></label>
+                                <label
+                                    >Month<input
+                                        aria-label="Month field"
+                                        placeholder="1–12"
+                                /></label>
+                                <label
+                                    >Weekday<input
+                                        aria-label="Weekday field"
+                                        placeholder="0–7"
+                                /></label>
+                            </div>
+                            <p>
+                                Use * for any value, commas for lists, a dash
+                                for ranges or / for steps. Sunday is 0 or 7.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="result">
+                        <div class="line">
+                            <label for="expression">Cron expression</label>
+                            <button type="button" id="reset" class="link">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path
+                                        d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"
+                                    /></svg
+                                >Reset
+                            </button>
+                        </div>
+                        <div class="expression-box">
+                            <input
+                                id="expression"
+                                maxlength="256"
+                                placeholder="* * * * *"
+                                autocomplete="off"
+                                spellcheck="false"
+                                autocapitalize="off"
+                                aria-describedby="hint"
+                            />
+                            <button id="copy" type="button">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect
+                                        x="8"
+                                        y="8"
+                                        width="13"
+                                        height="13"
+                                        rx="3"
+                                    />
+                                    <path
+                                        d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"
+                                    />
+                                </svg>
+                                <span>Copy</span>
+                            </button>
+                        </div>
+                        <p id="hint" role="status"></p>
+                    </div>
+                </section>
+
+                <aside aria-labelledby="next">
+                    <div class="line">
+                        <h3 id="next">Next 5 runs</h3>
+                        <div
+                            class="zones"
+                            role="group"
+                            aria-label="Preview time zone"
+                        >
+                            <button
+                                type="button"
+                                data-zone="local"
+                                aria-pressed="true"
+                            >
+                                Local
+                            </button>
+                            <button
+                                type="button"
+                                data-zone="utc"
+                                aria-pressed="false"
+                            >
+                                UTC
+                            </button>
+                        </div>
+                    </div>
+                    <ol id="runs"></ol>
+                    <p id="empty" hidden>
+                        Enter a valid schedule to preview upcoming runs.
+                    </p>
+                    <div class="zone-info">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9.5" />
+                            <ellipse cx="12" cy="12" rx="4" ry="9.5" />
+                            <path d="M2.5 12h19" />
+                        </svg>
+                        <span id="timezone"></span>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </body>
+</html>

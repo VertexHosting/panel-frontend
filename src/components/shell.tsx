@@ -48,6 +48,7 @@ import { usePanelConfig } from "@/lib/panel-config";
 import { Dialog } from "./common";
 import { NavigationLens } from "./cloud-glass";
 import { PreviewBar } from "./appearance-picker";
+import { UserAvatar } from "./user-avatar";
 
 export type Destination = {
     href: string;
@@ -234,9 +235,10 @@ export function Topbar({
                                     className="profile-trigger"
                                     aria-label={`Account menu for ${user.name}`}
                                 >
-                                    <span className="account-avatar">
-                                        {user.name.slice(0, 1).toUpperCase()}
-                                    </span>
+                                    <UserAvatar
+                                        user={user}
+                                        className="account-avatar"
+                                    />
                                     <ChevronDown size={13} />
                                 </Button>
                             </DropdownMenuTrigger>

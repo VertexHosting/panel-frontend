@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { api, type User } from "@/lib/api";
 import { useAdvanced } from "@/lib/instances";
 import { AccountForm } from "./account-form";
 import { ApiKeys } from "./api-keys";
@@ -8,27 +10,86 @@ import { useAuth, allowed } from "@/lib/auth";
 import { AnimatePresence } from "motion/react";
 import { KeyRound, Mail, Trash2, ChevronRight } from "lucide-react";
 import { Button } from "./ui/button";
-import { Dialog } from "./common";
-import { PageHeader } from "./common";
+import { Dialog, PageHeader } from "./common";
 import { Switch } from "./ui/switch";
-export function ProfileSettings() {
-    const { user, access, setUser } = useAuth();
+import { UserAvatar } from "./user-avatar";
+
+function ProfileCard() {
+    const { user, setUser } = useAuth();
+    const [saving, setSaving] = useState<boolean | null>(null);
+    const [unavailable, setUnavailable] = useState(false);
+
+    async function updateGravatar(enabled: boolean) {
+        setSaving(enabled);
+        try {
+            const profile = await api<User>("/me", "PATCH", {
+                use_gravatar: enabled,
+            });
+            setUser(profile);
+        } catch (error) {
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : "Couldn’t save your photo preference.",
+            );
+        } finally {
+            setSaving(null);
+        }
+    }
+
     return (
-        <>
-            <PageHeader title="Profile" />
-            <div className="identity-card">
-                <span className="identity-avatar">
-                    {user.name.slice(0, 1).toUpperCase()}
-                </span>
+        <section className="identity-card">
+            <div className="identity-summary">
+                <UserAvatar
+                    className="identity-avatar"
+                    user={user}
+                    onUnavailable={setUnavailable}
+                />
                 <div>
                     <strong>{user.name}</strong>
                     <p>@{user.username}</p>
                     <small>{user.email}</small>
                 </div>
             </div>
-            <section className="account-group">
-                <h2>Personal details</h2>
-                {(allowed(access, 2) || allowed(access, 3)) && (
+            {typeof user.use_gravatar === "boolean" && (
+                <div className="settings-row">
+                    <div>
+                        <h2 id="use-gravatar">Use Gravatar</h2>
+                        <p id="gravatar-info" className="muted">
+                            Show the photo linked to your email. This shares a
+                            hash of your email with Gravatar and other panel
+                            users.
+                        </p>
+                        {user.use_gravatar &&
+                            (unavailable || !user.profile_picture_url) && (
+                                <p role="status">
+                                    Couldn’t load your Gravatar. Your initials
+                                    are shown instead.
+                                </p>
+                            )}
+                    </div>
+                    <Switch
+                        aria-labelledby="use-gravatar"
+                        aria-describedby="gravatar-info"
+                        checked={saving ?? user.use_gravatar}
+                        disabled={saving !== null}
+                        onCheckedChange={updateGravatar}
+                    />
+                </div>
+            )}
+        </section>
+    );
+}
+
+export function ProfileSettings() {
+    const { user, access, setUser } = useAuth();
+    return (
+        <>
+            <PageHeader title="Profile" />
+            <ProfileCard />
+            {(allowed(access, 2) || allowed(access, 3)) && (
+                <section className="account-group">
+                    <h2>Personal details</h2>
                     <AccountForm
                         key={user.id}
                         initial={{
@@ -55,8 +116,8 @@ export function ProfileSettings() {
                         }}
                         onUser={setUser}
                     />
-                )}
-            </section>
+                </section>
+            )}
         </>
     );
 }

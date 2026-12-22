@@ -124,10 +124,14 @@ export function displayName(name: string | null | undefined, username: string) {
     return name?.trim() || "@" + username;
 }
 
-export type User = {
-    id: string;
+export type UserIdentity = {
     name: string;
     username: string;
+    profile_picture_url?: string | null;
+    use_gravatar?: boolean;
+};
+export type User = UserIdentity & {
+    id: string;
     email: string;
 };
 export type Session = {

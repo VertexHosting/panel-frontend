@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { MemberSearchInput, initials } from "../member-search";
+import { MemberSearchInput } from "../member-search";
+import { UserAvatar } from "../user-avatar";
 import {
     Crown,
     Ellipsis,
@@ -8,7 +9,7 @@ import {
     SlidersHorizontal,
     UserMinus,
 } from "lucide-react";
-import { displayName } from "@/lib/api";
+import { displayName, type UserIdentity } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { date } from "@/lib/data";
 import {
@@ -35,21 +36,12 @@ export type MemberAction = {
 
 const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-function Identity({
-    name,
-    username,
-    self,
-}: {
-    name?: string;
-    username: string;
-    self: boolean;
-}) {
+function Identity({ user, self }: { user: UserIdentity; self: boolean }) {
+    const { name, username } = user;
     const label = displayName(name, username);
     return (
         <div className={styles.identity}>
-            <span className={styles.initials} aria-hidden="true">
-                {initials(name, username)}
-            </span>
+            <UserAvatar user={user} className={styles.initials} />
             <div>
                 <strong>{label}</strong>
                 {self && <span className={styles.self}>You</span>}
@@ -142,11 +134,7 @@ export function Members({
         const timestamp = member.accepted_at ?? member.expires_at;
         return (
             <li className={styles.person} key={member.id}>
-                <Identity
-                    name={member.name}
-                    username={member.username}
-                    self={self}
-                />
+                <Identity user={self ? user : member} self={self} />
                 <details className={styles.access}>
                     <summary>
                         {count} {count === 1 ? "permission" : "permissions"}
@@ -227,8 +215,16 @@ export function Members({
                         {showOwner && (
                             <li className={styles.person}>
                                 <Identity
-                                    name={ownerName}
-                                    username={workspace.owner}
+                                    user={
+                                        workspace.is_owner
+                                            ? user
+                                            : {
+                                                  name: ownerName ?? "",
+                                                  username: workspace.owner,
+                                                  profile_picture_url:
+                                                      workspace.owner_profile_picture_url,
+                                              }
+                                    }
                                     self={workspace.is_owner}
                                 />
                                 <span className={styles.owner}>

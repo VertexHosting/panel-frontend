@@ -7,19 +7,11 @@ import { ADMIN_ACCESS, allowed, useAuth } from "@/lib/auth";
 import type { Workspace } from "@/lib/workspaces";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { UserAvatar } from "./user-avatar";
 import styles from "./member-search.module.css";
 
 type Space = Pick<Workspace, "id" | "name" | "owner" | "owner_name">;
 export type SearchResult = (User & { assigned?: boolean }) | Space;
-
-export function initials(name: string | undefined, username: string) {
-    return (name?.trim() || username)
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => Array.from(word)[0])
-        .join("")
-        .toUpperCase();
-}
 
 export function useMemberFilter() {
     const [search, setSearch] = useState("");
@@ -114,13 +106,13 @@ function Identity({ item }: { item: SearchResult }) {
         : (item.name ? "@" + item.username + " · " : "") + item.email;
     return (
         <>
-            <span className={styles.avatar} aria-hidden>
-                {space ? (
+            {space ? (
+                <span className={styles.avatar} aria-hidden>
                     <Building2 size={18} />
-                ) : (
-                    initials(item.name, item.username)
-                )}
-            </span>
+                </span>
+            ) : (
+                <UserAvatar user={item} className={styles.avatar} />
+            )}
             <span className={styles.details}>
                 <strong>{name}</strong>
                 <span>{detail}</span>

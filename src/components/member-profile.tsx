@@ -2,17 +2,15 @@
 import Link from "next/link";
 import { Popover } from "radix-ui";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
-import { displayName } from "@/lib/api";
+import { displayName, type UserIdentity } from "@/lib/api";
 import { useAuth, allowed } from "@/lib/auth";
 import { useData, date } from "@/lib/data";
 import { Skeleton, ErrorNotice } from "./common";
-import { initials } from "./member-search";
+import { UserAvatar } from "./user-avatar";
 import { Button } from "./ui/button";
 
-export type ProfileMember = {
+export type ProfileMember = UserIdentity & {
     user_id: string;
-    name: string;
-    username: string;
     assigned_at?: string;
 };
 export function memberLabel({
@@ -36,9 +34,7 @@ export function MemberProfileCard({ member }: { member: ProfileMember }) {
                     className="member-profile-card"
                     aria-label={`View profile for ${label}`}
                 >
-                    <span className="member-avatar" aria-hidden>
-                        {initials(member.name, member.username)}
-                    </span>
+                    <UserAvatar user={member} className="member-avatar" />
                     <span>
                         <strong>
                             {displayName(member.name, member.username)}
@@ -73,9 +69,7 @@ function MemberProfile({ member }: { member: ProfileMember }) {
     return (
         <>
             <div className="member-profile-heading">
-                <span className="member-avatar">
-                    {initials(member.name, member.username)}
-                </span>
+                <UserAvatar user={member} className="member-avatar" />
                 <div>
                     <strong>{displayName(member.name, member.username)}</strong>
                     {member.name && <p className="muted">@{member.username}</p>}

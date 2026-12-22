@@ -1,11 +1,12 @@
 import type { Inventory, Instance } from "./instances";
-import { api } from "./api";
+import { api, type UserIdentity } from "./api";
 
 export type Workspace = {
     id: string;
     name: string;
     owner: string;
     owner_name?: string;
+    owner_profile_picture_url?: string | null;
     created_at?: string;
     is_owner: boolean;
     permissions: string;
@@ -23,11 +24,9 @@ export type Invitation = {
     expires_at: string;
 };
 
-export type Member = {
+export type Member = UserIdentity & {
     id: string;
     user_id: string;
-    username: string;
-    name: string;
     permissions: string;
     accepted_at: string | null;
     expires_at: string;

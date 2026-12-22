@@ -13,11 +13,8 @@ import {
     type Account,
 } from "@/components/admin/account";
 import { Button } from "@/components/ui/button";
-import {
-    initials,
-    MemberSearchInput,
-    useMemberFilter,
-} from "@/components/member-search";
+import { UserAvatar } from "@/components/user-avatar";
+import { MemberSearchInput, useMemberFilter } from "@/components/member-search";
 
 type Directory = { users: Account[]; next_cursor: string | null };
 
@@ -79,15 +76,10 @@ export default function Users() {
                                         prefetch={false}
                                     >
                                         <div className="admin-identity">
-                                            <span
+                                            <UserAvatar
+                                                user={account}
                                                 className="admin-avatar"
-                                                aria-hidden
-                                            >
-                                                {initials(
-                                                    account.name,
-                                                    account.username,
-                                                )}
-                                            </span>
+                                            />
                                             <div>
                                                 <strong>{name}</strong>
                                                 <small>

@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-// Theme styles and their assets may only come from the panel or its API.
+// Only profile images need an external source.
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:22016";
 const sources = api.startsWith("http")
     ? "'self' " + new URL(api).origin
@@ -8,7 +8,7 @@ const policy = [
     "base-uri 'self'",
     "object-src 'none'",
     "style-src " + sources + " 'unsafe-inline'",
-    "img-src " + sources + " data: blob:",
+    "img-src " + sources + " data: blob: https://gravatar.com/avatar/",
     "font-src " + sources + " data: blob:",
     "media-src " + sources + " blob:",
 ].join("; ");

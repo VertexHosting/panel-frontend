@@ -21,6 +21,7 @@ import { NativeSelect } from "../ui/native-select";
 import type { FilesProps } from "./files";
 import { BlueprintItemEditor } from "./menu-item";
 import {
+    managedApplications,
     writeManifest,
     type BlueprintItem,
     type BlueprintMenu,
@@ -96,6 +97,7 @@ export function MenuBuilder({
     installation?: Manifest["installation"];
 }) {
     const menus = model.menus ?? [];
+    const apps = managedApplications(model);
     const [active, setActive] = useState(0);
     const [dialog, setDialog] = useState<Dialog>();
     const close = () => setDialog(undefined);
@@ -145,7 +147,7 @@ export function MenuBuilder({
                     <SlidersHorizontal size={22} />
                     <strong>Add controls to your blueprint</strong>
                     <small>
-                        Create a menu for the whole instance or its managed
+                        Create a menu for the whole instance or a specific
                         application. Scripts stay in the package until you
                         import or install it.
                     </small>
@@ -159,6 +161,12 @@ export function MenuBuilder({
                 const expanded = active === index;
                 const items = menu.items ?? [];
                 const application = menu.scope === "application";
+                const target = apps.find(
+                    (entry) =>
+                        entry.key ===
+                        (menu.application ??
+                            (model.application ? "main" : undefined)),
+                );
                 const Icon = application ? AppWindow : Box;
                 return (
                     <section
@@ -182,7 +190,11 @@ export function MenuBuilder({
                                     <small>
                                         <Icon size={14} />
                                         {application
-                                            ? "Application"
+                                            ? target
+                                                ? target.name +
+                                                  " · " +
+                                                  target.key
+                                                : "Missing app"
                                             : "Instance"}
                                         {" · "}
                                         {items.length}{" "}
@@ -225,9 +237,9 @@ export function MenuBuilder({
                                 {menu.description && (
                                     <small>{menu.description}</small>
                                 )}
-                                {application && !model.application && (
+                                {application && !target && (
                                     <small role="alert">
-                                        Enable the managed application or change
+                                        Choose a managed application or change
                                         this menu to Instance.
                                     </small>
                                 )}
@@ -288,18 +300,19 @@ export function MenuBuilder({
                         submit={async (data) => {
                             const name = field(data, "name");
                             if (!name) throw new Error("Enter a menu name.");
-                            const scope = field(data, "scope");
-                            if (
-                                scope !== "instance" &&
-                                !(scope === "application" && model.application)
-                            )
-                                throw new Error(
-                                    "Enable the managed application first.",
-                                );
+                            const target = field(data, "scope");
+                            const app = apps.find(
+                                (entry) => "app:" + entry.key === target,
+                            );
+                            if (target !== "instance" && !app)
+                                throw new Error("Choose an application first.");
                             const next = menus.slice();
                             next[dialog.index] = {
                                 ...editing,
-                                scope,
+                                scope: app ? "application" : "instance",
+                                application: model.application
+                                    ? undefined
+                                    : app?.key,
                                 name,
                                 description: optional(data, "description"),
                             };
@@ -311,20 +324,27 @@ export function MenuBuilder({
                             Scope
                             <NativeSelect
                                 name="scope"
-                                defaultValue={editing?.scope ?? "instance"}
+                                defaultValue={
+                                    editing?.scope === "application"
+                                        ? "app:" +
+                                          (editing.application ?? "main")
+                                        : "instance"
+                                }
                             >
                                 <option value="instance">Instance</option>
-                                <option
-                                    value="application"
-                                    disabled={!model.application}
-                                >
-                                    Application
-                                </option>
+                                {apps.map((app) => (
+                                    <option
+                                        key={app.key}
+                                        value={"app:" + app.key}
+                                    >
+                                        {app.name} · {app.key}
+                                    </option>
+                                ))}
                             </NativeSelect>
                             <small>
-                                {model.application
+                                {apps.length
                                     ? "Instance scripts start in /. Application scripts start in the app’s working directory."
-                                    : "Enable the managed application to create an application menu."}
+                                    : "Add an app in Applications to create an application menu."}
                             </small>
                         </Label>
                         <Names entry={editing} />

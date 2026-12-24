@@ -28,10 +28,36 @@ export type BlueprintItem = {
 };
 export type BlueprintMenu = {
     scope: "application" | "instance";
+    application?: string;
     name: string;
     description?: string;
     items?: BlueprintItem[];
 };
+
+export type BlueprintApplication = {
+    name: string;
+    executable: string;
+    arguments?: string[];
+    working_directory: string;
+    user?: string;
+    group?: string;
+    stop_command?: string;
+    start_automatically?: boolean;
+    environment?: Record<string, string>;
+};
+
+export type NamedApplication = BlueprintApplication & {
+    key: string;
+    depends_on?: string[];
+};
+
+export const maxApplications = 32;
+export const validAppKey = /^[a-z][a-z0-9_-]{0,47}$/;
+
+export function managedApplications(model: Manifest): NamedApplication[] {
+    if (model.application) return [{ ...model.application, key: "main" }];
+    return model.applications ?? [];
+}
 
 export type Manifest = {
     menus?: BlueprintMenu[];
@@ -55,17 +81,8 @@ export type Manifest = {
         storage_mib?: bigint;
         memory_mib?: bigint;
     };
-    application?: {
-        name: string;
-        executable: string;
-        arguments?: string[];
-        working_directory: string;
-        user?: string;
-        group?: string;
-        stop_command?: string;
-        start_automatically?: boolean;
-        environment?: Record<string, string>;
-    };
+    application?: BlueprintApplication;
+    applications?: NamedApplication[];
     installation?: {
         script: string;
         shell?: string;
@@ -152,6 +169,7 @@ export function readManifest(source: string): Manifest {
         data.installation?.environment,
     ];
     const arrays = [
+        data.applications,
         data.application?.arguments,
         data.installation?.assets,
         data.network?.ports,
@@ -180,10 +198,57 @@ export function readManifest(source: string): Manifest {
             "Check the tables and arrays in Blueprint.toml before using the form.",
         );
     }
+    if (data.application && data.applications)
+        throw new Error("Use either [application] or [[applications]].");
+    if ((data.applications?.length ?? 0) > maxApplications)
+        throw new Error(
+            "A blueprint supports up to " + maxApplications + " applications.",
+        );
+    const keys = new Set<string>();
+    for (const app of data.applications ?? []) {
+        if (
+            !table(app) ||
+            typeof app.key !== "string" ||
+            !validAppKey.test(app.key) ||
+            keys.has(app.key)
+        )
+            throw new Error(
+                "Give each application a unique lowercase key in Blueprint.toml.",
+            );
+        keys.add(app.key);
+        if (
+            [app.arguments, app.depends_on].some(
+                (list) =>
+                    list !== undefined &&
+                    (!Array.isArray(list) ||
+                        list.some((item) => typeof item !== "string")),
+            ) ||
+            (app.environment !== undefined && !table(app.environment)) ||
+            [
+                app.name,
+                app.working_directory,
+                app.executable,
+                app.user,
+                app.group,
+                app.stop_command,
+            ].some(
+                (field) => field !== undefined && typeof field !== "string",
+            ) ||
+            (app.start_automatically !== undefined &&
+                typeof app.start_automatically !== "boolean")
+        )
+            throw new Error(
+                "Check the fields for application " +
+                    app.key +
+                    " in Blueprint.toml.",
+            );
+    }
     for (const menu of data.menus ?? []) {
         if (
             !table(menu) ||
             typeof menu.name !== "string" ||
+            (menu.application !== undefined &&
+                typeof menu.application !== "string") ||
             (menu.scope !== "application" && menu.scope !== "instance") ||
             (menu.description !== undefined &&
                 typeof menu.description !== "string") ||

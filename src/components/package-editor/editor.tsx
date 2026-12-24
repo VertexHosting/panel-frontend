@@ -22,7 +22,8 @@ import { ErrorNotice } from "../common";
 import type { SavedBlueprint } from "../blueprint-library";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
-import { Application, General, Ports } from "./settings";
+import { General, Ports } from "./settings";
+import { Applications } from "./applications";
 import { Variables } from "./variables";
 import { MenuBuilder } from "./menus";
 import "../instances/instances.css";
@@ -44,7 +45,7 @@ import "./editor.css";
 
 const sections = [
     ["Package", Package],
-    ["Application", Box],
+    ["Applications", Box],
     ["Installation", SquareTerminal],
     ["Variables", Braces],
     ["Ports", Cable],
@@ -106,6 +107,7 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
             "environment",
             "requirements",
             "application",
+            "applications",
             "installation",
         ] as const) {
             if (
@@ -322,8 +324,8 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
                                     }
                                 />
                             )}
-                            {section === "Application" && (
-                                <Application {...props} />
+                            {section === "Applications" && (
+                                <Applications {...props} />
                             )}
                             {section === "Installation" && (
                                 <Installer

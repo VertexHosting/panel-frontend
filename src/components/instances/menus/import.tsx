@@ -32,16 +32,24 @@ export function useMenuImport(
     const menus = preview?.menus ?? [];
     const instance = menus.some((menu) => menu.scope === "instance");
     const application = menus.some((menu) => menu.scope === "application");
+    const keys = [
+        ...new Set(
+            menus.flatMap((menu) =>
+                menu.application ? [menu.application] : [],
+            ),
+        ),
+    ].sort();
+    const query = new URLSearchParams({
+        instance: String(instance),
+        application: String(application),
+    });
+    if (keys.length) query.set("application_keys", keys.join(","));
     const scripts = menus.some((menu) => menu.has_scripts);
     const enabled = standalone || (!!preview && selected === preview);
     const permitted = (!instance || can(141)) && (!application || can(143));
     const impact = useData<Impact>(
         enabled && menus.length && permitted
-            ? base +
-                  "/menus/import?instance=" +
-                  instance +
-                  "&application=" +
-                  application
+            ? base + "/menus/import?" + query
             : null,
     );
     const current = impact.data;
@@ -120,7 +128,8 @@ export function useMenuImport(
                             <small key={i}>
                                 {menu.scope === "instance"
                                     ? "Instance"
-                                    : "Blueprint app"}{" "}
+                                    : (menu.application ??
+                                      "Blueprint app")}{" "}
                                 · {menu.name} · {menu.items}{" "}
                                 {menu.items === 1 ? "item" : "items"}
                             </small>

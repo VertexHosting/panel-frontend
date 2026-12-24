@@ -50,8 +50,8 @@ function Guide() {
                 <span>
                     <strong>Vertex Blueprint Packages</strong>
                     <small>
-                        A .vbp file describes how to install or run an
-                        application inside an instance.
+                        A .vbp file describes how to install and run one or more
+                        applications inside an instance.
                     </small>
                 </span>
                 <ChevronDown size={17} />
@@ -60,8 +60,9 @@ function Guide() {
                 <p>
                     A package is a ZIP archive with a{" "}
                     <code>Blueprint.toml</code> manifest. It can include an
-                    installer, bundled files, a startup command, editable
-                    variables and suggested resources or ports.
+                    shared installer, bundled files, editable variables and
+                    suggested resources or ports. Each app has its own command,
+                    working directory, environment, startup order and menus.
                 </p>
                 <p>
                     Upload a package once, then select it when creating or
@@ -211,7 +212,20 @@ function PackageDetails({
                             <dd>{data.installer}</dd>
                         </>
                     )}
-                    {data?.application && (
+                    {!!data?.applications?.length && (
+                        <>
+                            <dt>Applications</dt>
+                            <dd>
+                                {data.applications
+                                    .map(
+                                        (app) =>
+                                            app.name + " (" + app.key + ")",
+                                    )
+                                    .join(", ")}
+                            </dd>
+                        </>
+                    )}
+                    {!data?.applications?.length && data?.application && (
                         <>
                             <dt>Application</dt>
                             <dd>{data.application}</dd>

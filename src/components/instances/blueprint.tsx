@@ -52,9 +52,16 @@ export type Preview = {
     variables: Record<string, Variable>;
     installer: string | null;
     application: string | null;
+    applications?: {
+        key: string;
+        name: string;
+        start_automatically: boolean;
+        depends_on: string[];
+    }[];
     menus?: {
         name: string;
         scope: "instance" | "application";
+        application?: string | null;
         items: number;
         has_scripts: boolean;
     }[];
@@ -336,16 +343,31 @@ export function BlueprintInput({
                         {!menusOnly && preview.installer && (
                             <small>Installer · {preview.installer}</small>
                         )}
-                        {preview.application && (
-                            <small>Application · {preview.application}</small>
-                        )}
+                        {preview.applications?.map((app) => (
+                            <small key={app.key}>
+                                {app.name} · {app.key}
+                                {app.start_automatically
+                                    ? app.depends_on.length
+                                        ? " · Starts after " +
+                                          app.depends_on.join(", ")
+                                        : " · Starts automatically"
+                                    : " · Manual start"}
+                            </small>
+                        ))}
+                        {!preview.applications?.length &&
+                            preview.application && (
+                                <small>
+                                    Application · {preview.application}
+                                </small>
+                            )}
                         {!reinstall &&
                             !menusOnly &&
                             preview.menus?.map((menu, index) => (
                                 <small key={index}>
                                     {menu.scope === "instance"
                                         ? "Instance"
-                                        : "Application"}{" "}
+                                        : (menu.application ??
+                                          "Application")}{" "}
                                     menu · {menu.name}
                                     {" · "}
                                     {menu.items}{" "}

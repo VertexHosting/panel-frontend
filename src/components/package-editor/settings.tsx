@@ -3,14 +3,13 @@ import { Plus } from "lucide-react";
 import { Button } from "../ui/button";
 import {
     Choices,
-    Environment,
     Integer,
     Text,
     Toggle,
     Remove,
     type FormProps,
 } from "./fields";
-import { appDefaults, type Entry, type Manifest } from "./package";
+import { type Entry, type Manifest } from "./package";
 
 export function General({
     model,
@@ -216,113 +215,6 @@ export function General({
                     </div>
                 )}
             </div>
-        </>
-    );
-}
-
-export function Application({ model, change, disabledSections }: FormProps) {
-    const app = model.application;
-    const hasMenus = model.menus?.some((menu) => menu.scope === "application");
-    function set(patch: Partial<NonNullable<Manifest["application"]>>) {
-        if (app) change({ application: { ...app, ...patch } });
-    }
-    return (
-        <>
-            <div className="pe-section">
-                <Toggle
-                    label="Managed application"
-                    value={!!app}
-                    disabled={!!app && hasMenus}
-                    set={(on) =>
-                        change({
-                            application: on
-                                ? (disabledSections.application ?? appDefaults)
-                                : undefined,
-                        })
-                    }
-                />
-                {hasMenus && (
-                    <small>
-                        {app
-                            ? "Move or remove application menus before disabling the managed application."
-                            : "Enable the managed application to use your application menus."}
-                    </small>
-                )}
-                {!app ? (
-                    <p className="muted">
-                        Enable this to define a process that vNode can start,
-                        stop and monitor. A package needs an application or
-                        installer.
-                    </p>
-                ) : (
-                    <>
-                        <Text
-                            label="Application name"
-                            value={app.name}
-                            hint="api"
-                            set={(name) => set({ name })}
-                        />
-                        <div className="pe-grid">
-                            <Text
-                                label="Executable"
-                                value={app.executable}
-                                hint="/usr/local/bin/api"
-                                set={(executable) => set({ executable })}
-                            />
-                            <Text
-                                label="Working directory"
-                                value={app.working_directory}
-                                hint="/srv/api"
-                                set={(working_directory) =>
-                                    set({ working_directory })
-                                }
-                            />
-                        </div>
-                        <Text
-                            label="Arguments · one per line"
-                            multi
-                            value={app.arguments?.join("\n")}
-                            hint={"--port\n8080"}
-                            set={(v) =>
-                                set({ arguments: v ? v.split("\n") : [] })
-                            }
-                        />
-                        <div className="pe-grid">
-                            <Text
-                                label="User"
-                                value={app.user}
-                                hint="Guest default"
-                                set={(v) => set({ user: v || undefined })}
-                            />
-                            <Text
-                                label="Group"
-                                value={app.group}
-                                hint="User default"
-                                set={(v) => set({ group: v || undefined })}
-                            />
-                        </div>
-                        <Text
-                            label="Stop command"
-                            value={app.stop_command}
-                            hint="Optional input before shutdown"
-                            set={(v) => set({ stop_command: v || undefined })}
-                        />
-                        <Toggle
-                            label="Start automatically"
-                            value={app.start_automatically}
-                            set={(start_automatically) =>
-                                set({ start_automatically })
-                            }
-                        />
-                    </>
-                )}
-            </div>
-            {app && (
-                <Environment
-                    values={app.environment}
-                    set={(environment) => set({ environment })}
-                />
-            )}
         </>
     );
 }

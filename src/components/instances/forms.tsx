@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 import type { Requirements } from "./blueprint";
+import { SizeField } from "../size-field";
 import { Dialog, ErrorNotice } from "../common";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -181,24 +182,38 @@ export function Limits({
     requirements?: Requirements | null;
 }) {
     return (
-        <div className="guest-grid">
-            {[
-                ["cpu", "CPUs", requirements?.vcpus ?? 2],
-                ["memory_mib", "RAM · MiB", requirements?.memory_mib ?? 2048],
-                ["disk_mib", "Disk · MiB", requirements?.storage_mib ?? 10240],
-            ].map(([key, title, value]) => (
-                <Label key={key}>
-                    {title}
-                    <Input
-                        name={String(key)}
-                        type="number"
-                        min={1}
-                        required={create}
-                        defaultValue={create ? value : undefined}
-                        placeholder="Keep"
-                    />
-                </Label>
-            ))}
+        <div className="guest-grid instance-limits">
+            <Label>
+                CPUs
+                <Input
+                    name="cpu"
+                    type="number"
+                    min={1}
+                    required={create}
+                    defaultValue={
+                        create ? (requirements?.vcpus ?? 2) : undefined
+                    }
+                    placeholder="Keep"
+                />
+            </Label>
+            <SizeField
+                label="RAM"
+                name="memory_mib"
+                storage="mib"
+                required={create}
+                value={create ? (requirements?.memory_mib ?? 2048) : undefined}
+                placeholder="Keep"
+            />
+            <SizeField
+                label="Disk"
+                name="disk_mib"
+                storage="mib"
+                required={create}
+                value={
+                    create ? (requirements?.storage_mib ?? 10240) : undefined
+                }
+                placeholder="Keep"
+            />
         </div>
     );
 }

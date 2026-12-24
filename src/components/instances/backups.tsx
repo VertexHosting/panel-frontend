@@ -18,9 +18,11 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { date, useData } from "@/lib/data";
-import { bytes, usePolling } from "@/lib/node-telemetry";
+import { usePolling } from "@/lib/node-telemetry";
+import { byteLimit, bytes, GB } from "@/lib/sizes";
 import { field, guestUrl, type GuestContext } from "@/lib/instances";
 import { Confirm, ErrorNotice, Skeleton } from "../common";
+import { SizeField } from "../size-field";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -507,7 +509,6 @@ type FormProps = {
     close: () => void;
     submit: (value: unknown) => Promise<void>;
 };
-const mib = 1024 ** 2;
 function SlotForm({
     inventory,
     slot,
@@ -522,9 +523,7 @@ function SlotForm({
             onClose={close}
             description="A slot holds one backup. You can change its settings while it’s empty."
             submit={async (form) => {
-                const size = Math.round(
-                    Number(field(form, "size")) * Number(field(form, "unit")),
-                );
+                const size = Number(field(form, "max_bytes"));
                 if (
                     !Number.isSafeInteger(size) ||
                     size <= 0 ||
@@ -532,7 +531,7 @@ function SlotForm({
                 )
                     throw new Error(
                         "Choose a size above zero and up to " +
-                            bytes(inventory.max_bytes) +
+                            byteLimit(inventory.max_bytes) +
                             ".",
                     );
                 await submit({
@@ -570,33 +569,15 @@ function SlotForm({
             {inventory.storage_engines.length === 1 && (
                 <small>Configure S3 on this node to add cloud storage.</small>
             )}
-            <Label>
-                Maximum archive size
-                <div className="backup-size">
-                    <Input
-                        type="number"
-                        name="size"
-                        min="0"
-                        step="any"
-                        required
-                        defaultValue={
-                            (slot?.max_bytes ??
-                                Math.min(5 * 1024 * mib, inventory.max_bytes)) /
-                            (1024 * mib)
-                        }
-                    />
-                    <NativeSelect
-                        name="unit"
-                        aria-label="Size unit"
-                        defaultValue={1024 * mib}
-                    >
-                        <option value={1024 * mib}>GiB</option>
-                        <option value={mib}>MiB</option>
-                    </NativeSelect>
-                </div>
-            </Label>
+            <SizeField
+                label="Maximum archive size"
+                name="max_bytes"
+                storage="bytes"
+                value={slot?.max_bytes ?? Math.min(5 * GB, inventory.max_bytes)}
+                required
+            />
             <small>
-                The node allows up to {bytes(inventory.max_bytes)} of source
+                The node allows up to {byteLimit(inventory.max_bytes)} of source
                 files per backup.
             </small>
         </Form>

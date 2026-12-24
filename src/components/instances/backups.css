@@ -34,11 +34,6 @@
 .backup-info details[open] small {
     margin-top: 8px;
 }
-.backup-size {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 100px;
-    gap: 10px;
-}
 .backup-picker {
     display: grid;
     min-width: 0;

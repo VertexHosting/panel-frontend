@@ -1,4 +1,5 @@
 "use client";
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { useEffect, useRef, useState } from "react";
 import {
     Blocks,
@@ -408,9 +409,12 @@ export function Stream({
                                     return;
                                 const line = String(data.get("input")) + "\n";
                                 if (
-                                    new TextEncoder().encode(line).length > 8192
+                                    new TextEncoder().encode(line).length >
+                                    byteLimits.consoleInput
                                 )
-                                    return setError("Input exceeds 8 KiB.");
+                                    return setError(
+                                        `Input exceeds ${byteLimit(byteLimits.consoleInput)}.`,
+                                    );
                                 socket.current.send(
                                     JSON.stringify({
                                         type: "input",

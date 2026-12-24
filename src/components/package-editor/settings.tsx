@@ -1,3 +1,4 @@
+import { SizeField } from "../size-field";
 import { Plus } from "lucide-react";
 import { Button } from "../ui/button";
 import {
@@ -188,32 +189,30 @@ export function General({
                                 })
                             }
                         />
-                        <Integer
-                            label="Memory · MiB"
-                            value={requirements.memory_mib}
-                            hint="2048"
-                            set={(memory_mib) =>
-                                change({
-                                    requirements: {
-                                        ...requirements,
-                                        memory_mib,
-                                    },
-                                })
-                            }
-                        />
-                        <Integer
-                            label="Disk · MiB"
-                            value={requirements.storage_mib}
-                            hint="10240"
-                            set={(storage_mib) =>
-                                change({
-                                    requirements: {
-                                        ...requirements,
-                                        storage_mib,
-                                    },
-                                })
-                            }
-                        />
+                        {(["memory_mib", "storage_mib"] as const).map((key) => (
+                            <SizeField
+                                key={key}
+                                label={key === "memory_mib" ? "Memory" : "Disk"}
+                                storage="mib"
+                                placeholder="Optional"
+                                value={
+                                    requirements[key] == null
+                                        ? undefined
+                                        : Number(requirements[key])
+                                }
+                                onChange={(size) =>
+                                    change({
+                                        requirements: {
+                                            ...requirements,
+                                            [key]:
+                                                size == null
+                                                    ? undefined
+                                                    : BigInt(size),
+                                        },
+                                    })
+                                }
+                            />
+                        ))}
                     </div>
                 )}
             </div>

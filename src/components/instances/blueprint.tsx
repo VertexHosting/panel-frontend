@@ -1,5 +1,6 @@
 "use client";
 
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { useState, useEffect } from "react";
 import { FileArchive, FileUp, LoaderCircle, X } from "lucide-react";
 import { ADMIN_ACCESS, allowed, useAuth } from "@/lib/auth";
@@ -95,9 +96,11 @@ export function useBlueprint(
             }
             if (
                 !/\.vbp$/i.test(source.name) ||
-                source.size > 32 * 1024 * 1024
+                source.size > byteLimits.blueprintUpload
             ) {
-                throw new Error("Choose a .vbp file up to 32 MiB.");
+                throw new Error(
+                    `Choose a .vbp file up to ${byteLimit(byteLimits.blueprintUpload)}.`,
+                );
             }
             const form = new FormData();
             form.set("blueprint", source);
@@ -282,7 +285,7 @@ export function BlueprintInput({
                                     ? "Leave empty to reuse the current installer."
                                     : canBrowse && browse
                                       ? "Select a package to review its settings."
-                                      : "One-time upload · Up to 32 MiB"}
+                                      : `One-time upload · Up to ${byteLimit(byteLimits.blueprintUpload)}`}
                             </small>
                             <Button
                                 type="button"

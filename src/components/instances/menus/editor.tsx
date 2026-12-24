@@ -1,5 +1,6 @@
 "use client";
 
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import {
@@ -252,9 +253,12 @@ export function ItemEditor({
                 const needsScript = scripted(fields.type);
                 if (
                     needsScript &&
-                    (!script.trim() || new Blob([script]).size > 256 * 1024)
+                    (!script.trim() ||
+                        new Blob([script]).size > byteLimits.menuScript)
                 )
-                    throw new Error("Provide a script of up to 256 KiB.");
+                    throw new Error(
+                        `Provide a script of up to ${byteLimit(byteLimits.menuScript)}.`,
+                    );
                 await api(url, item ? "PUT" : "POST", {
                     ...fields,
                     script: needsScript ? script : null,

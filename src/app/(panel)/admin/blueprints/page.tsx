@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth, allowed } from "@/lib/auth";
 import { useData, date } from "@/lib/data";
-import { bytes } from "@/lib/node-telemetry";
+import { bytes, MIB } from "@/lib/sizes";
 import {
     Confirm,
     Dialog,
@@ -158,8 +158,8 @@ function PackageDetails({
     const limits = data?.requirements;
     const requirements = [
         limits?.vcpus && limits.vcpus + " vCPU",
-        limits?.memory_mib && limits.memory_mib + " MiB memory",
-        limits?.storage_mib && limits.storage_mib + " MiB storage",
+        limits?.memory_mib && bytes(limits.memory_mib * MIB) + " memory",
+        limits?.storage_mib && bytes(limits.storage_mib * MIB) + " storage",
     ].filter(Boolean);
     return (
         <Dialog title={item.name} onClose={onClose}>

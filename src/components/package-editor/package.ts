@@ -1,3 +1,4 @@
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { parse, stringify } from "smol-toml";
 import { api, buildPackage } from "@/lib/api";
 import { kinds, type Kind } from "../instances/menus/types";
@@ -117,17 +118,21 @@ export async function openPackage(file: File) {
     if (
         !/\.vbp$/i.test(file.name) ||
         !file.size ||
-        file.size > 32 * 1024 * 1024
+        file.size > byteLimits.blueprintUpload
     )
-        throw new Error("Choose a non-empty .vbp file up to 32 MiB.");
+        throw new Error(
+            `Choose a non-empty .vbp file up to ${byteLimit(byteLimits.blueprintUpload)}.`,
+        );
     const body = new FormData();
     body.set("blueprint", file);
     return unpack(await api<Opened>("/blueprints/editor/open", "POST", body));
 }
 
 export function readManifest(source: string): Manifest {
-    if (new Blob([source]).size > 65536)
-        throw new Error("Blueprint.toml exceeds 64 KiB.");
+    if (new Blob([source]).size > byteLimits.blueprintManifest)
+        throw new Error(
+            `Blueprint.toml exceeds ${byteLimit(byteLimits.blueprintManifest)}.`,
+        );
     const data = parse(source, {
         integersAsBigInt: true,
         maxDepth: 32,
@@ -274,13 +279,15 @@ export function checkFiles(files: Entry[]) {
         if (seen.has(path.toLowerCase()))
             throw new Error("A file already exists at " + path);
         seen.add(path.toLowerCase());
-        if (data.size > 8 * 1024 * 1024)
-            throw new Error(path + " exceeds 8 MiB.");
+        if (data.size > byteLimits.blueprintFile)
+            throw new Error(
+                `${path} exceeds ${byteLimit(byteLimits.blueprintFile)}.`,
+            );
         total += data.size;
     }
-    if (files.length >= 256 || total > 24 * 1024 * 1024)
+    if (files.length >= 256 || total > byteLimits.blueprintUnpacked)
         throw new Error(
-            "A package can contain up to 256 entries and 24 MiB including the manifest.",
+            `A package can contain up to 256 entries and ${byteLimit(byteLimits.blueprintUnpacked)} including the manifest.`,
         );
     return total;
 }
@@ -296,10 +303,14 @@ export async function build(draft: Draft) {
             "Enter a filename ending in .vbp without a folder path.",
         );
     const manifest = new Blob([draft.manifest]);
-    if (manifest.size > 65536)
-        throw new Error("Blueprint.toml exceeds 64 KiB.");
-    if (checkFiles(draft.files) + manifest.size > 24 * 1024 * 1024)
-        throw new Error("The uncompressed package exceeds 24 MiB.");
+    if (manifest.size > byteLimits.blueprintManifest)
+        throw new Error(
+            `Blueprint.toml exceeds ${byteLimit(byteLimits.blueprintManifest)}.`,
+        );
+    if (checkFiles(draft.files) + manifest.size > byteLimits.blueprintUnpacked)
+        throw new Error(
+            `The uncompressed package exceeds ${byteLimit(byteLimits.blueprintUnpacked)}.`,
+        );
     const form = new FormData();
     form.set(manifestPath, manifest, "manifest");
     for (const file of draft.files) form.set(file.path, file.data, "file");

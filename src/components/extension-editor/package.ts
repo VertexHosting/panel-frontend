@@ -1,3 +1,4 @@
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { buildPackage } from "@/lib/api";
 import type { Extension } from "@/lib/extensions";
 
@@ -18,7 +19,7 @@ export const slug = /^[a-z0-9][a-z0-9.-]{0,79}$/;
 export function serialize(manifest: Manifest) {
     const formatted = JSON.stringify(manifest, null, 4) + "\n";
     // A valid compact manifest can exceed the byte limit after indentation.
-    return new Blob([formatted]).size <= 32 * 1024
+    return new Blob([formatted]).size <= byteLimits.extensionManifest
         ? formatted
         : JSON.stringify(manifest);
 }
@@ -169,7 +170,10 @@ export async function build(draft: Draft) {
     const form = new FormData();
     const manifest = new Blob([draft.manifest]);
     let size = manifest.size;
-    if (size > 32 * 1024) throw new Error("manifest.json exceeds 32 KiB.");
+    if (size > byteLimits.extensionManifest)
+        throw new Error(
+            `manifest.json exceeds ${byteLimit(byteLimits.extensionManifest)}.`,
+        );
     if (draft.files.length > 511)
         throw new Error("Use up to 511 files in dist/.");
     form.set("manifest.json", manifest, "manifest.json");

@@ -202,21 +202,7 @@ export function ipCount(count: string) {
     return /^\d+$/.test(count) ? BigInt(count).toLocaleString() : count;
 }
 
-export function bytes(value: Reading) {
-    if (value == null) return "—";
-    const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
-    const unit = Math.min(
-        units.length - 1,
-        Math.floor(Math.log2(Math.max(1, value)) / 10),
-    );
-    return (
-        (value / 1024 ** unit).toLocaleString(undefined, {
-            maximumFractionDigits: 1,
-        }) +
-        " " +
-        units[unit]
-    );
-}
+export { bytes } from "./sizes";
 
 export function duration(seconds: Reading) {
     if (seconds == null) return "—";

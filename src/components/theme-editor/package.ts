@@ -1,3 +1,4 @@
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { api, buildPackage } from "@/lib/api";
 import { appearances, type Appearance } from "@/lib/panel-config";
 import type { Stylesheet } from "@/lib/themes";
@@ -150,9 +151,12 @@ export async function build(draft: Draft) {
     readManifest(draft.manifest);
     const manifest = new Blob([draft.manifest]);
     const css = new Blob([draft.css]);
-    if (manifest.size > 8192 || css.size > 512_000)
+    if (
+        manifest.size > byteLimits.themeManifest ||
+        css.size > byteLimits.themeCss
+    )
         throw new Error(
-            "Use up to 8 KiB for manifest.json and 512 KB for theme.css.",
+            `Use up to ${byteLimit(byteLimits.themeManifest)} for manifest.json and ${byteLimit(byteLimits.themeCss)} for theme.css.`,
         );
     if (checkFiles(draft.files) + manifest.size + css.size > 20_000_000)
         throw new Error("The uncompressed package exceeds 20 MB.");

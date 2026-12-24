@@ -17,7 +17,7 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { allowed, useAuth } from "@/lib/auth";
-import { bytes } from "@/lib/node-telemetry";
+import { bytes, byteLimit, byteLimits } from "@/lib/sizes";
 import { ErrorNotice } from "../common";
 import type { SavedBlueprint } from "../blueprint-library";
 import { Button } from "../ui/button";
@@ -270,8 +270,8 @@ export function Editor({ id, source }: { id?: string; source: Opened | null }) {
                             <div className="pe-bar">
                                 <h2>Blueprint.toml</h2>
                                 <small>
-                                    {bytes(new Blob([draft.manifest]).size)} /
-                                    64 KiB
+                                    {bytes(new Blob([draft.manifest]).size)} /{" "}
+                                    {byteLimit(byteLimits.blueprintManifest)}
                                 </small>
                             </div>
                             <small>

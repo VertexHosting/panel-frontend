@@ -9,7 +9,7 @@ import {
     Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import { bytes } from "@/lib/node-telemetry";
+import { bytes, byteLimit, MIB } from "@/lib/sizes";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
@@ -51,7 +51,7 @@ function TextFile({
         if (latest.current === entry.data) return;
         let active = true;
         setText(undefined);
-        if (entry.data.size > 1024 * 1024) {
+        if (entry.data.size > MIB) {
             setText(null);
             return;
         }
@@ -75,8 +75,8 @@ function TextFile({
     if (text === null)
         return (
             <p className="muted">
-                Binary files and text over 1 MiB are preserved in the package.
-                Download or replace this file from Files.
+                Binary files and text over {byteLimit(MIB)} are preserved in the
+                package. Download or replace this file from Files.
             </p>
         );
     return (

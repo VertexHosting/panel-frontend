@@ -1,3 +1,4 @@
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { useEffect, useState } from "react";
 import { field } from "@/lib/instances";
 import { ItemForm, type ItemFields } from "../instances/menus/item-form";
@@ -74,10 +75,10 @@ function checkScript(source: string) {
     if (
         !source.trim() ||
         source.includes("\0") ||
-        new Blob([source]).size > 256 * 1024
+        new Blob([source]).size > byteLimits.menuScript
     )
         throw new Error(
-            "Provide a nonempty UTF-8 script up to 256 KiB without NUL characters.",
+            `Provide a nonempty UTF-8 script up to ${byteLimit(byteLimits.menuScript)} without NUL characters.`,
         );
 }
 

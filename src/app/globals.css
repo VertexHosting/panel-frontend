@@ -1791,6 +1791,21 @@ h1 {
 [data-slot="native-select-wrapper"] {
     width: 100%;
 }
+.size-field {
+    min-width: 0;
+}
+.size-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 78px;
+    gap: 6px;
+}
+.size-inputs input,
+.size-inputs [data-slot="native-select"] {
+    padding-left: 10px;
+}
+.size-inputs input {
+    padding-right: 6px;
+}
 .list-filters [data-slot="native-select-wrapper"] {
     width: auto;
 }

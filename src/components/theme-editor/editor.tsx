@@ -17,7 +17,7 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { allowed, useAuth } from "@/lib/auth";
-import { bytes } from "@/lib/node-telemetry";
+import { bytes, byteLimit, byteLimits } from "@/lib/sizes";
 import {
     appearances,
     usePanelConfig,
@@ -259,8 +259,8 @@ export function ThemeEditor({
                                     )}{" "}
                                     /{" "}
                                     {section === "theme.css"
-                                        ? "500 KiB"
-                                        : "8 KiB"}
+                                        ? byteLimit(byteLimits.themeCss)
+                                        : byteLimit(byteLimits.themeManifest)}
                                 </small>
                             </div>
                             {section === "theme.css" && (

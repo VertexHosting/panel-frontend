@@ -1,3 +1,4 @@
+import { byteLimit, byteLimits } from "@/lib/sizes";
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import {
@@ -111,9 +112,12 @@ export function MenuBuilder({
 
     function save(next: BlueprintMenu[], entries = files) {
         const patch = { menus: next.length ? next : undefined };
-        if (new Blob([writeManifest({ ...model, ...patch })]).size > 65536)
+        if (
+            new Blob([writeManifest({ ...model, ...patch })]).size >
+            byteLimits.blueprintManifest
+        )
             throw new Error(
-                "Blueprint.toml exceeds 64 KiB. Shorten descriptions or remove unused items.",
+                `Blueprint.toml exceeds ${byteLimit(byteLimits.blueprintManifest)}. Shorten descriptions or remove unused items.`,
             );
         commit(entries, patch);
     }

@@ -9,6 +9,7 @@ import {
     ScrollText,
     KeyRound,
     Settings2,
+    Webhook,
 } from "lucide-react";
 
 export const adminTools = [
@@ -83,6 +84,14 @@ export const adminTools = [
         label: "Extensions",
         icon: Puzzle,
         bit: 189,
+    },
+    {
+        href: "/admin/webhooks",
+        detail: "Events and deliveries",
+        group: "System",
+        label: "Webhooks",
+        icon: Webhook,
+        bit: 195,
     },
     {
         href: "/admin/config",

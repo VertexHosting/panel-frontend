@@ -2295,9 +2295,28 @@ h1[tabindex="-1"]:focus-visible {
 .role-editor [data-state="inactive"][role="tabpanel"] {
     display: none;
 }
+/* Let the list shrink before the dialog has to scroll past the buttons. */
+@media (min-height: 520px) {
+    .vertex-dialog:has(> .role-editor .permission-search),
+    .role-editor:has(.permission-search),
+    .role-editor form:has(.permission-search),
+    .role-editor [role="tabpanel"]:has(.permission-search) {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        gap: 0;
+    }
+}
+.role-editor .permission-search {
+    margin-bottom: 10px;
+}
 .role-editor .permission-list {
     max-height: min(420px, 45svh);
     margin-top: 12px;
+    padding-right: 8px;
+}
+.role-editor .permission-list > :last-child > .permission-row:last-child {
+    border-bottom: 0;
 }
 .role-editor .content-section {
     margin: 0;
@@ -2311,13 +2330,16 @@ h1[tabindex="-1"]:focus-visible {
 }
 .role-editor .permission-count {
     font-size: 12px;
-    margin: 10px 0 0;
+    margin: 0;
 }
 .role-editor .dialog-actions[hidden] {
     display: none;
 }
 .role-editor .dialog-actions {
-    margin-top: 22px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
 }
 
 .system-role-list {
@@ -2737,6 +2759,8 @@ form > .password-visibility {
     justify-content: center;
 }
 .permission-scopes > label {
+    display: flex;
+    align-items: center;
     min-height: 38px;
     margin: 0;
 }
@@ -2745,7 +2769,6 @@ form > .password-visibility {
     top: 0;
     z-index: 1;
     margin-top: 6px;
-    background: var(--surface);
     padding: 10px 0;
     border-bottom: 1px solid var(--line);
 }
@@ -2753,6 +2776,7 @@ form > .password-visibility {
     padding: 16px 0;
 }
 .permission-row.permission-scopes {
+    align-items: center;
     padding: 9px 0;
 }
 .permission-row.permission-scopes > span[title] {
@@ -2760,16 +2784,6 @@ form > .password-visibility {
 }
 .permission-row small {
     line-height: 1.5;
-}
-.role-editor .permission-list {
-    padding: 0 8px 0 0;
-}
-.role-editor .dialog-actions {
-    position: sticky;
-    bottom: -24px;
-    padding: 18px 0 0;
-    background: #242427;
-    border-top: 1px solid var(--line);
 }
 .member-profile-heading .member-avatar {
     width: 56px;

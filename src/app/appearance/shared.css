@@ -189,8 +189,12 @@ html[data-appearance] {
 .panel-frame .bp-select:hover > svg:last-child {
     transform: translateX(3px);
 }
-html .vertex-dialog .role-editor .dialog-actions {
+/* One opaque fill keeps scrolled rows from showing through the column labels. */
+html[data-appearance]
+    .vertex-dialog:has(.permission-search, .permission-scopes),
+.permission-category.permission-scopes {
     background: var(--dialog-fill);
+    background: rgb(from var(--dialog-fill) r g b / 1);
 }
 html .vertex-dialog .role-editor-tabs {
     gap: 4px;

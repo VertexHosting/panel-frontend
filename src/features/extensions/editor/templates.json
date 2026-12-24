@@ -1,0 +1,408 @@
+[
+    {
+        "name": "Welcome guide",
+        "description": "Walk people through their first setup.",
+        "accent": "#527aff",
+        "icon": "book",
+        "pages": [
+            {
+                "id": "start",
+                "title": "Getting started",
+                "sidebar": true,
+                "action": false,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "hero",
+                        "icon": "book",
+                        "title": "Welcome aboard",
+                        "text": "Three small steps to get your first application online."
+                    },
+                    {
+                        "type": "heading",
+                        "text": "Before you start"
+                    },
+                    {
+                        "type": "check",
+                        "text": "Choose a blueprint for your application."
+                    },
+                    {
+                        "type": "check",
+                        "text": "Review the memory and storage limits."
+                    },
+                    {
+                        "type": "check",
+                        "text": "Start the instance and open the console."
+                    },
+                    {
+                        "type": "button",
+                        "label": "Troubleshooting",
+                        "target": "tips"
+                    }
+                ]
+            },
+            {
+                "id": "tips",
+                "title": "Troubleshooting",
+                "sidebar": false,
+                "action": false,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "heading",
+                        "text": "Need a hand?"
+                    },
+                    {
+                        "type": "faq",
+                        "title": "Where do I find my server address?",
+                        "text": "Open your instance and look under Networking for its published ports."
+                    },
+                    {
+                        "type": "faq",
+                        "title": "Why won’t my app start?",
+                        "text": "Open the console and check the first error. Confirm the application has all the files it needs."
+                    },
+                    {
+                        "type": "button",
+                        "label": "Back to the guide",
+                        "target": "start"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Service status",
+        "description": "Try an HTTP request with sample data, then connect your API.",
+        "accent": "#3479ed",
+        "icon": "sparkles",
+        "pages": [
+            {
+                "id": "status",
+                "title": "Service status",
+                "sidebar": true,
+                "action": false,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "hero",
+                        "title": "Service status",
+                        "text": "Check the latest availability of your services.",
+                        "icon": "sparkles"
+                    },
+                    {
+                        "type": "request",
+                        "name": "status",
+                        "method": "GET",
+                        "trigger": "click",
+                        "label": "Check status",
+                        "placeholder": "Search…",
+                        "path": "/status",
+                        "headers": [],
+                        "body": "",
+                        "authorize": false,
+                        "sample": "{\n  \"message\": \"All systems operational\",\n  \"region\": \"Frankfurt\",\n  \"uptime\": \"99.98%\"\n}",
+                        "result": "",
+                        "loading": "Checking services…",
+                        "error": "Couldn’t reach the status service. Try again.",
+                        "confirm": ""
+                    },
+                    {
+                        "type": "notice",
+                        "title": "{{status.message}}",
+                        "text": "{{status.region}} · {{status.uptime}} uptime",
+                        "tone": "success",
+                        "visible": {
+                            "source": "status",
+                            "when": "success",
+                            "path": "",
+                            "value": ""
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Feedback form",
+        "description": "Send a message to your API and show a receipt.",
+        "accent": "#7755db",
+        "icon": "life",
+        "pages": [
+            {
+                "id": "feedback",
+                "title": "Feedback",
+                "sidebar": true,
+                "action": false,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "hero",
+                        "title": "Share feedback",
+                        "text": "What could we improve?",
+                        "icon": "life"
+                    },
+                    {
+                        "type": "field",
+                        "name": "message",
+                        "label": "Your feedback",
+                        "placeholder": "Tell us what you think",
+                        "required": true
+                    },
+                    {
+                        "type": "request",
+                        "name": "receipt",
+                        "method": "POST",
+                        "trigger": "click",
+                        "label": "Send feedback",
+                        "placeholder": "Search…",
+                        "path": "/feedback",
+                        "headers": [],
+                        "body": "{\n  \"message\": \"{{inputs.message}}\"\n}",
+                        "authorize": false,
+                        "sample": "{\n  \"reference\": \"FB-204\"\n}",
+                        "result": "",
+                        "loading": "Sending…",
+                        "error": "Couldn’t send your feedback. Please try again.",
+                        "confirm": ""
+                    },
+                    {
+                        "type": "notice",
+                        "title": "Thanks for your feedback!",
+                        "text": "Your reference is {{receipt.reference}}.",
+                        "tone": "success",
+                        "visible": {
+                            "source": "receipt",
+                            "when": "success",
+                            "path": "",
+                            "value": ""
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Instance card",
+        "description": "Show server details right on the overview.",
+        "accent": "#139b85",
+        "icon": "server",
+        "pages": [
+            {
+                "id": "server",
+                "title": "Server details",
+                "sidebar": false,
+                "action": false,
+                "card": true,
+                "blocks": [
+                    {
+                        "type": "hero",
+                        "icon": "server",
+                        "title": "{{instance.name}}",
+                        "text": "Keep these details handy when contacting support."
+                    },
+                    {
+                        "type": "instance"
+                    },
+                    {
+                        "type": "button",
+                        "label": "Get help",
+                        "target": "support"
+                    }
+                ]
+            },
+            {
+                "id": "support",
+                "title": "Get help",
+                "sidebar": false,
+                "action": true,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "heading",
+                        "text": "How can we help?"
+                    },
+                    {
+                        "type": "text",
+                        "text": "Tell us what happened on {{instance.name}} and when. Include this reference in your message."
+                    },
+                    {
+                        "type": "snippet",
+                        "label": "Instance ID",
+                        "text": "{{instance.id}}"
+                    },
+                    {
+                        "type": "notice",
+                        "tone": "info",
+                        "title": "Sharing logs?",
+                        "text": "Remove passwords and tokens first."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Help center",
+        "description": "Answer common questions with expandable FAQs.",
+        "accent": "#9562e8",
+        "icon": "life",
+        "pages": [
+            {
+                "id": "help",
+                "title": "Help center",
+                "sidebar": true,
+                "action": true,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "hero",
+                        "icon": "life",
+                        "title": "How can we help?",
+                        "text": "Quick answers about your workspace and servers."
+                    },
+                    {
+                        "type": "faq",
+                        "title": "How do I share a server?",
+                        "text": "Invite the people you want to work with to a workspace. Review their permissions before sharing an instance."
+                    },
+                    {
+                        "type": "faq",
+                        "title": "Can I restore a backup?",
+                        "text": "Open the Backups tab on the instance and choose the backup you want to restore."
+                    },
+                    {
+                        "type": "faq",
+                        "title": "Where are my files?",
+                        "text": "Select an instance, then open Files. Check that you have permission to browse that instance."
+                    },
+                    {
+                        "type": "button",
+                        "label": "Contact support",
+                        "target": "contact"
+                    }
+                ]
+            },
+            {
+                "id": "contact",
+                "title": "Contact support",
+                "sidebar": false,
+                "action": false,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "heading",
+                        "text": "Send us a message"
+                    },
+                    {
+                        "type": "text",
+                        "text": "Include the steps to reproduce the issue and any error messages you saw."
+                    },
+                    {
+                        "type": "snippet",
+                        "label": "Email address",
+                        "text": "support@example.com"
+                    },
+                    {
+                        "type": "button",
+                        "label": "Back to questions",
+                        "target": "help"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Command library",
+        "description": "Share commands people can copy in one click.",
+        "accent": "#db5284",
+        "icon": "terminal",
+        "pages": [
+            {
+                "id": "commands",
+                "title": "Commands",
+                "sidebar": false,
+                "action": true,
+                "card": false,
+                "blocks": [
+                    {
+                        "type": "hero",
+                        "icon": "terminal",
+                        "title": "Useful commands",
+                        "text": "Copy a command for {{instance.name}} and paste it into a Linux shell."
+                    },
+                    {
+                        "type": "snippet",
+                        "label": "Show free disk space",
+                        "text": "df -h"
+                    },
+                    {
+                        "type": "snippet",
+                        "label": "Check memory",
+                        "text": "free -h"
+                    },
+                    {
+                        "type": "snippet",
+                        "label": "Show uptime",
+                        "text": "uptime"
+                    },
+                    {
+                        "type": "notice",
+                        "tone": "info",
+                        "title": "Good to know",
+                        "text": "Run these commands in a Linux shell."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Maintenance notice",
+        "description": "Explain upcoming work and what to expect.",
+        "accent": "#da7628",
+        "icon": "clock",
+        "pages": [
+            {
+                "id": "maintenance",
+                "title": "Maintenance",
+                "sidebar": true,
+                "action": false,
+                "card": true,
+                "blocks": [
+                    {
+                        "type": "hero",
+                        "icon": "clock",
+                        "title": "Scheduled maintenance",
+                        "text": "We’re updating our servers this weekend."
+                    },
+                    {
+                        "type": "notice",
+                        "tone": "warning",
+                        "title": "Sunday · 02:00–03:00 UTC",
+                        "text": "You might briefly lose connection during this window."
+                    },
+                    {
+                        "type": "faq",
+                        "title": "Do I need to do anything?",
+                        "text": "Save your work before the update. You can reconnect once the maintenance window ends."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "name": "Blank page",
+        "description": "Start from scratch with your own blocks.",
+        "accent": "#527aff",
+        "icon": "plus",
+        "pages": [
+            {
+                "id": "home",
+                "title": "Home",
+                "sidebar": true,
+                "action": false,
+                "card": false,
+                "blocks": []
+            }
+        ]
+    }
+]

@@ -1,11 +1,6 @@
-import { readFile } from "node:fs/promises";
-import { ExtensionEditor } from "@/components/extension-editor/editor";
+import { ExtensionEditor } from "@/features/extensions/editor/extension-editor";
+import { readRuntime } from "@/features/extensions/editor/runtime";
 
 export default async function Page() {
-    // Ship the same bridge as the standalone example, including in offline installs.
-    const bridge = await readFile(
-        process.cwd() + "/examples/extensions/billing/dist/vpanel.js",
-        "utf8",
-    );
-    return <ExtensionEditor bridge={bridge} />;
+    return <ExtensionEditor runtime={await readRuntime()} />;
 }

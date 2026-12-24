@@ -1,4 +1,4 @@
-import { ApiKeys } from "@/components/api-keys";
+import { ApiKeys } from "@/features/api-keys/api-keys";
 
 export default function Page() {
     return <ApiKeys panel />;

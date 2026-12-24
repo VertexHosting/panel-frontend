@@ -1,36 +1,37 @@
 "use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRouter } from "nextjs-toploader/app";
-import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { ArrowLeft, LoaderCircle, Mail, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import { api, displayName } from "@/lib/api";
-import { allowed, useAuth } from "@/lib/auth";
-import { date, useData } from "@/lib/data";
-import {
-    Confirm,
-    ErrorNotice,
-    PageHeader,
-    Skeleton,
-} from "@/components/common";
+import { api } from "@/lib/api";
+import { hasPermission, Permission } from "@/lib/permissions";
+import { formatDate } from "@/lib/format-date";
+import { useApiData } from "@/lib/use-api-data";
+import { Confirm } from "@/components/dialogs";
+import { ErrorNotice, Skeleton } from "@/components/feedback";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { displayName } from "@/features/users/user";
+import { useAuth } from "@/features/auth/session";
 import {
     AccountEditor,
     Status,
     type Details,
     type MailResult,
-} from "@/components/admin/account";
-import { UserRoles } from "@/components/admin/user-roles";
-import { UserSessions } from "@/components/admin/user-sessions";
+} from "@/features/users/account";
+import { UserRoles } from "@/features/users/user-roles";
+import { UserSessions } from "@/features/users/user-sessions";
 
 export default function UserPage() {
     const { id } = useParams<{ id: string }>();
     const path = "/users/" + encodeURIComponent(id);
-    const account = useData<Details>(/^\d+$/.test(id) ? path : null);
+    const account = useApiData<Details>(/^\d+$/.test(id) ? path : null);
 
     return (
         <div className="admin-stack">
@@ -71,10 +72,16 @@ function AccountDetails({
     const path = "/users/" + account.id;
     const self = user.id === account.id;
     const disabled = !!account.acc_disabled_at;
-    const can = (bit: number) => account.can_manage && allowed(access, bit);
-    const edit = can(41) || (!disabled && can(49));
-    const showRoles = self || allowed(access, 32);
-    const showSessions = !disabled && (can(45) || can(46));
+    const can = (bit: number) =>
+        account.can_manage && hasPermission(access, bit);
+    const edit =
+        can(Permission.UsersUpdateProfile) ||
+        (!disabled && can(Permission.UsersChangeEmail));
+    const showRoles =
+        self || hasPermission(access, Permission.MembersViewRoles);
+    const showSessions =
+        !disabled &&
+        (can(Permission.SessionsViewAny) || can(Permission.SessionsRevokeAny));
     const send = account.needs_setup
         ? "Resend setup link"
         : account.email_verified_at
@@ -83,6 +90,24 @@ function AccountDetails({
     const name = displayName(account.name, account.username);
 
     const passwordReset = !account.needs_setup && !!account.email_verified_at;
+
+    async function deleteAccount() {
+        await api(path, "DELETE", undefined, {
+            soft_delete: softDelete,
+        });
+        toast.success(
+            softDelete ? "Account soft deleted" : "Account permanently deleted",
+        );
+        router.replace("/admin/users");
+    }
+
+    async function changeAccess() {
+        if (editor !== "enable" && editor !== "disable") return;
+
+        await api(path + "/" + editor, "POST");
+        toast.success(disabled ? "Account enabled" : "Account disabled");
+        await refresh();
+    }
 
     async function sendLink() {
         const result = await api<MailResult>(path + "/send-link", "POST");
@@ -144,20 +169,22 @@ function AccountDetails({
                             </div>
                             <div>
                                 <dt>Created</dt>
-                                <dd>{date(account.created_at)}</dd>
+                                <dd>{formatDate(account.created_at)}</dd>
                             </div>
                             <div>
                                 <dt>Email verified</dt>
                                 <dd>
                                     {account.email_verified_at
-                                        ? date(account.email_verified_at)
+                                        ? formatDate(account.email_verified_at)
                                         : "Pending"}
                                 </dd>
                             </div>
                             {account.acc_disabled_at && (
                                 <div>
                                     <dt>Disabled</dt>
-                                    <dd>{date(account.acc_disabled_at)}</dd>
+                                    <dd>
+                                        {formatDate(account.acc_disabled_at)}
+                                    </dd>
                                 </div>
                             )}
                         </dl>
@@ -168,35 +195,45 @@ function AccountDetails({
                             </p>
                         )}
                     </section>
-                    {(can(44) ||
-                        can(disabled ? 43 : 42) ||
-                        (!disabled && can(48))) && (
+                    {(can(Permission.UsersDelete) ||
+                        can(
+                            disabled
+                                ? Permission.UsersEnable
+                                : Permission.UsersDisable,
+                        ) ||
+                        (!disabled && can(Permission.UsersSendReset))) && (
                         <section className="surface-panel admin-block">
                             <h2>Account access</h2>
                             <div>
-                                {!disabled && can(48) && (
-                                    <div className="admin-line admin-record">
-                                        <div>
-                                            Email link
-                                            <small>
-                                                Replaces the previous verification link.
-                                            </small>
+                                {!disabled &&
+                                    can(Permission.UsersSendReset) && (
+                                        <div className="admin-line admin-record">
+                                            <div>
+                                                Email link
+                                                <small>
+                                                    Replaces the previous
+                                                    verification link.
+                                                </small>
+                                            </div>
+                                            <Button
+                                                className="secondary"
+                                                onClick={requestLink}
+                                                disabled={resending}
+                                            >
+                                                {resending ? (
+                                                    <LoaderCircle className="spin" />
+                                                ) : (
+                                                    <Mail />
+                                                )}
+                                                {send}
+                                            </Button>
                                         </div>
-                                        <Button
-                                            className="secondary"
-                                            onClick={requestLink}
-                                            disabled={resending}
-                                        >
-                                            {resending ? (
-                                                <LoaderCircle className="spin" />
-                                            ) : (
-                                                <Mail />
-                                            )}
-                                            {send}
-                                        </Button>
-                                    </div>
-                                )}
-                                {can(disabled ? 43 : 42) && (
+                                    )}
+                                {can(
+                                    disabled
+                                        ? Permission.UsersEnable
+                                        : Permission.UsersDisable,
+                                ) && (
                                     <div className="admin-line admin-record">
                                         <div>
                                             Sign-in
@@ -220,7 +257,7 @@ function AccountDetails({
                                         </Button>
                                     </div>
                                 )}
-                                {can(44) && (
+                                {can(Permission.UsersDelete) && (
                                     <div className="admin-line admin-record">
                                         <div>
                                             Delete account
@@ -256,7 +293,7 @@ function AccountDetails({
             <AnimatePresence>
                 {editor === "reset" &&
                     passwordReset &&
-                    can(48) &&
+                    can(Permission.UsersSendReset) &&
                     !disabled && (
                         <Confirm
                             key="reset"
@@ -276,7 +313,7 @@ function AccountDetails({
                         onClose={() => setEditor(null)}
                     />
                 )}
-                {editor === "delete" && can(44) && (
+                {editor === "delete" && can(Permission.UsersDelete) && (
                     <Confirm
                         key="delete"
                         title={"Delete " + name + "?"}
@@ -286,17 +323,7 @@ function AccountDetails({
                             softDelete ? "Soft delete" : "Delete permanently"
                         }
                         onClose={() => setEditor(null)}
-                        onConfirm={async () => {
-                            await api(path, "DELETE", undefined, {
-                                soft_delete: softDelete,
-                            });
-                            toast.success(
-                                softDelete
-                                    ? "Account soft deleted"
-                                    : "Account permanently deleted",
-                            );
-                            router.replace("/admin/users");
-                        }}
+                        onConfirm={deleteAccount}
                     >
                         <div className="creation-option account-delete-option">
                             <Label className="guest-toggle">
@@ -330,15 +357,7 @@ function AccountDetails({
                         }
                         action={disabled ? "Enable account" : "Disable account"}
                         onClose={() => setEditor(null)}
-                        onConfirm={async () => {
-                            await api(path + "/" + editor, "POST");
-                            toast.success(
-                                disabled
-                                    ? "Account enabled"
-                                    : "Account disabled",
-                            );
-                            await refresh();
-                        }}
+                        onConfirm={changeAccess}
                     />
                 )}
             </AnimatePresence>

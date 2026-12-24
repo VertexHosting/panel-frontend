@@ -1,0 +1,22 @@
+[blueprint]
+format = 1
+identifier = "local.my-program"
+name = "My program"
+version = "1.0.0"
+
+[environment]
+image = "ubuntu/24.04"
+instance_type = "container"
+
+[requirements]
+vcpus = 1
+memory_mib = 954
+storage_mib = 4769
+
+[application]
+name = "My program"
+executable = ""
+arguments = []
+user = "nobody"
+working_directory = "/"
+start_automatically = false

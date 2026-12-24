@@ -26,6 +26,36 @@ html[data-appearance] {
 .panel-frame {
     min-height: 100svh;
 }
+.panel-frame:has(> .panel-footer) {
+    display: flex;
+    flex-direction: column;
+}
+.panel-frame:has(> .panel-footer) > .section-bar {
+    width: 100%;
+}
+.panel-frame:has(> .panel-footer) > main {
+    padding-bottom: 32px;
+}
+.panel-footer {
+    display: flex;
+    justify-content: center;
+    margin-top: auto;
+    padding: 0 20px max(20px, env(safe-area-inset-bottom));
+}
+.panel-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding-inline: 8px;
+    border-radius: var(--control-radius);
+    color: var(--subtle);
+    font-size: 12px;
+    transition: color 160ms;
+}
+.panel-footer a:is(:hover, :focus-visible) {
+    color: var(--ink);
+}
 .panel-frame .app-header {
     height: var(--toolbar-height);
     background: color-mix(in srgb, var(--canvas) 82%, transparent);

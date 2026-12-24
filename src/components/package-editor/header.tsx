@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import {
@@ -9,31 +10,35 @@ import {
     Save,
     Upload,
 } from "lucide-react";
-import { bytes } from "@/lib/node-telemetry";
-import { Confirm } from "../common";
-import { Button } from "../ui/button";
+import { bytes } from "@/lib/sizes";
+import { Confirm } from "@/components/dialogs";
+import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
 
 type Action = "validate" | "save" | "download" | "replace";
 
-type Props = {
-    title: string;
-    filename: string;
+type ActionProps = {
     extension: ".vbp" | ".vpt" | ".vpx";
-    archive?: File;
-    dirty: boolean;
     busy: Action | "open" | "preview" | null;
-    load: (file: File) => Promise<void>;
     run: (operation: Action) => Promise<void>;
     original?: string;
     replaceAllowed: boolean;
     replaceDescription: string;
     children?: ReactNode;
+};
+
+type Props = ActionProps & {
+    title: string;
+    filename: string;
+    archive?: File;
+    dirty: boolean;
+    load: (file: File) => Promise<void>;
+    openOnly?: boolean;
 };
 
 export function PackageHeader({
@@ -44,13 +49,9 @@ export function PackageHeader({
     dirty,
     busy,
     load,
-    run,
-    original,
-    replaceAllowed,
-    replaceDescription,
-    children,
+    openOnly = false,
+    ...actions
 }: Props) {
-    const [replacing, setReplacing] = useState(false);
     const [pending, setPending] = useState<File>();
     const fileInput = useRef<HTMLInputElement>(null);
 
@@ -136,68 +137,13 @@ export function PackageHeader({
                         )}
                         Open file
                     </Button>
-                    <Button
-                        className="secondary"
-                        disabled={!!busy}
-                        onClick={() => void run("validate")}
-                    >
-                        {busy === "validate" ? (
-                            <LoaderCircle className="spin" />
-                        ) : (
-                            <Check />
-                        )}
-                        Validate
-                    </Button>
-                    <Button
-                        className="secondary"
-                        disabled={!!busy}
-                        onClick={() => void run("download")}
-                    >
-                        {busy === "download" ? (
-                            <LoaderCircle className="spin" />
-                        ) : (
-                            <Download />
-                        )}
-                        Download
-                    </Button>
-                    {children}
-                    <div className={replaceAllowed ? "pe-split" : ""}>
-                        <Button
-                            disabled={!!busy}
-                            onClick={() => void run("save")}
-                        >
-                            {busy === "save" || busy === "replace" ? (
-                                <LoaderCircle className="spin" />
-                            ) : (
-                                <Save />
-                            )}
-                            {original
-                                ? "Save as copy"
-                                : extension === ".vpx"
-                                  ? "Install"
-                                  : "Save to library"}
-                        </Button>
-                        {replaceAllowed && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        disabled={!!busy}
-                                        size="icon"
-                                        aria-label="More save options"
-                                    >
-                                        <ChevronDown />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                        onSelect={() => setReplacing(true)}
-                                    >
-                                        Replace original…
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
-                    </div>
+                    {!openOnly && (
+                        <PackageActions
+                            {...actions}
+                            busy={busy}
+                            extension={extension}
+                        />
+                    )}
                 </div>
             </div>
             <AnimatePresence>
@@ -218,6 +164,83 @@ export function PackageHeader({
                         }}
                     />
                 )}
+            </AnimatePresence>
+        </>
+    );
+}
+
+export function PackageActions({
+    extension,
+    busy,
+    run,
+    original,
+    replaceAllowed,
+    replaceDescription,
+    children,
+}: ActionProps) {
+    const [replacing, setReplacing] = useState(false);
+    return (
+        <>
+            <Button
+                className="secondary"
+                disabled={!!busy}
+                onClick={() => void run("validate")}
+            >
+                {busy === "validate" ? (
+                    <LoaderCircle className="spin" />
+                ) : (
+                    <Check />
+                )}
+                Validate
+            </Button>
+            <Button
+                className="secondary"
+                disabled={!!busy}
+                onClick={() => void run("download")}
+            >
+                {busy === "download" ? (
+                    <LoaderCircle className="spin" />
+                ) : (
+                    <Download />
+                )}
+                Download
+            </Button>
+            {children}
+            <div className={replaceAllowed ? "pe-split" : ""}>
+                <Button disabled={!!busy} onClick={() => void run("save")}>
+                    {busy === "save" || busy === "replace" ? (
+                        <LoaderCircle className="spin" />
+                    ) : (
+                        <Save />
+                    )}
+                    {original
+                        ? "Save as copy"
+                        : extension === ".vpx"
+                          ? "Install"
+                          : "Save to library"}
+                </Button>
+                {replaceAllowed && (
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                disabled={!!busy}
+                                size="icon"
+                                aria-label="More save options"
+                            >
+                                <ChevronDown />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                onSelect={() => setReplacing(true)}
+                            >
+                                Replace original…
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
+            </div>
+            <AnimatePresence>
                 {replacing && original && (
                     <Confirm
                         key="replace"

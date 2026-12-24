@@ -4,14 +4,38 @@ An extension is a static website plus a manifest that tells vPanel where it belo
 
 ## Create a package in the browser
 
-1. Choose **Administration → Extensions → Open extension editor**. Start with the working example, use **Open file** for a local `.vpx`, or choose **… → Edit package** on an installation.
-2. Set the name, ID and version under **Package**. Under **Pages**, map each page ID to an HTML entry. The starter switches between two pages using `context.page` in `app.js`.
-3. Add **Placements** to open pages from the workspace sidebar or the instance actions menu. An overview card uses an HTML entry directly. You can edit the same fields as JSON under **manifest.json**.
-4. Use **Files** to edit code, add files in subfolders and upload assets. Keep scripts and styles in separate files. Keep the bridge or implement its handshake so vPanel can tell when the page is ready. Renaming an HTML file updates manifest entries. Update references inside your code yourself.
-5. Choose **Validate** to check the package, then **Preview** to navigate pages and try placements with a sample instance. Preview requires extension hosting. Each new preview replaces the previous one for your session and expires after 10 minutes. Backend authorization is unavailable in preview.
-6. **Download** exports a validated package. **Install** adds a disabled extension. **Save as copy** uses a new ID and leaves out access settings and backend secrets. To update in place, open the arrow beside **Save as copy** and confirm **Replace original**. Re-enable the extension after review.
+Open **Administration → Extensions → Build extension**. Pick a welcome guide, service status page, feedback form, instance card, help center, command library, maintenance notice or blank page. You can also use **Open file** for a local `.vpx` or **… → Edit package** on an installation.
 
-The [editor](../src/components/extension-editor/editor.tsx) keeps a local draft. [Package helpers](../src/components/extension-editor/package.ts) read the manifest and send the files to the API for packaging. [Preview](../src/components/extension-editor/preview.tsx) uses the same isolated frame as installed extensions and keeps navigation inside the draft.
+1. Name the extension. Select a block in the preview to edit it, or use **Add block**. Drag the handles to reorder blocks, or use the up and down arrows. Uploaded images travel with the package.
+2. Use **Placement** to name the page and put it in the workspace sidebar, instance actions, or an instance overview card. Use **+** beside the page selector for another page. To keep a page out of navigation, turn off all placements and link to it with a page button.
+3. In **Style**, pick a light or dark background and an accent color. **Try it** lets you navigate pages, expand questions and try the checklist. Checks reset when the page reopens. Switch the preview between Workspace and Web server to see how `{{instance.name}}` and `{{instance.id}}` change when an instance is available.
+4. Choose **Review** to check the pages, placements, generated ID and version. **Validate** checks the package with the API. **Download** exports a `.vpx`. **Install** adds a disabled extension. Grant access and enable it when ready.
+
+**Try it** renders the standard blocks locally. **Preview** runs the actual package in an isolated frame, including custom code. It requires extension hosting, uses sample data and has no backend authorization. A preview replaces the previous one for your session and expires after 10 minutes.
+
+When editing an installation, **Save as copy** uses a new ID and leaves out access settings and backend secrets. To update in place, open the arrow beside **Save as copy** and confirm **Replace original**. Re-enable the extension after review.
+
+### Connect a page to your API
+
+Start with **Service status**. Select **Try it → Check status** to see a sample response, then switch to **Error** and try again. Expand **Request preview** to inspect the last simulated request. Both previews use local examples and skip sign-in.
+
+1. Choose **Add block → HTTP request**. Use **Button** to run on demand, **Page load** to read data when the page opens or **Typing** to search after a 350 ms pause. The automatic triggers use GET. Choose a button for POST, PUT, PATCH or DELETE. DELETE requires a confirmation.
+2. Enter a path on the connected backend, such as `/status`. On an instance page, use `/instances/{{instance.id}}/usage`. A typing request can use `/search?q={{value}}`. The extension encodes each variable in the path. **Page load** can only reference instance context in the request itself.
+3. To send a message, start with **Feedback form** or add a **Text input** first. A button can send it by choosing its label under **Request body**. Adjust the JSON key or use **Edit JSON** for a nested body such as `{"ticket":{"description":"{{inputs.message}}"}}`. Values inserted into JSON strings remain strings.
+4. Name the result under **Save response as**. In **Sample response**, paste fictional JSON matching your API. Click the generated fields to insert them into messages on this page. For example, a response named `status` containing `{"data":{"region":"Frankfurt"}}` makes `{{status.data.region}}` available. Clear **Show after success** if another block displays the result.
+5. On a notice or another block, open **Visibility** and choose the request. Show a block while waiting, after success or failure, or by comparing a field such as `data.region` with `Frankfurt`. Edit mode keeps every block visible. Use **Try it** to see the rules in action.
+
+After installing the package, choose **… → Connect backend**. The administrator sets the HTTPS origin. A disconnected installation cannot make requests. The browser sends requests directly from the sandbox with credentials omitted and redirects blocked. Return JSON under 1 MB or HTTP 204 for an empty result. The request times out after 30 seconds.
+
+For an authenticated action, turn on **Headers and sign-in → Send a vPanel sign-in code**. Your backend receives a fresh `X-vPanel-Code` header for each request. Exchange it as described below, then check the user's access to the requested resource. Allow the sandbox's opaque origin and the required methods and headers in CORS preflight responses. An origin check alone cannot authenticate a user.
+
+**Keep secrets on the backend.** Anyone with the package can read its paths, headers, request bodies and examples. Use custom headers only for public metadata.
+
+### Advanced mode
+
+Switch on **Advanced mode** for the manifest, page mappings, HTML, CSS, JavaScript and other assets. A fresh draft starts with a working code example. After choosing a visual template, both modes edit the same draft. Keep scripts and styles in separate files. Keep the bridge or implement its handshake so vPanel knows when a page is ready.
+
+The [templates](../src/features/extensions/editor/templates.json) are bundled with the frontend. The [builder](../src/features/extensions/editor/visual.ts) saves the layout in `dist/content.js` alongside the generated HTML, renderer and bridge. It reads the layout as data without running uploaded code. Custom scripts, styles and extra files survive visual edits. Packages with hand-written layouts or incompatible page mappings open in Advanced mode. Switching it off still lets you edit package settings and placements without rebuilding the layout.
 
 ## Try it
 
@@ -56,7 +80,7 @@ For a package with a service, use **Connect backend**, then **Issue secret**. Co
 
 Use the **…** menu to download a copy, replace a package with the same manifest ID or uninstall it. Replacement keeps settings and disables the new version for review. If another admin changed the installation, refresh and review their changes before retrying.
 
-The [admin page](../src/app/%28panel%29/admin/extensions/page.tsx) loads installations and hosting status. [ExtensionRow](../src/components/extensions/row.tsx) shows the manifest and available actions. [ExtensionDialog](../src/components/extensions/dialogs.tsx) opens the matching form. [The API helpers](../src/lib/extension-admin.ts) send the package or settings along with the revision for existing installations. After a save, the page refreshes both the admin list and your workspace links.
+The [admin page](../src/app/%28panel%29/admin/extensions/page.tsx) loads installations and hosting status. [ExtensionRow](../src/features/extensions/extension-row.tsx) shows the manifest and available actions. [ExtensionDialog](../src/features/extensions/extension-dialogs.tsx) opens the matching form. [The API helpers](../src/features/extensions/management.ts) send the package or settings along with the revision for existing installations. After a save, the page refreshes both the admin list and your workspace links.
 
 ## Follow the code
 
@@ -76,15 +100,15 @@ In [extension-package.mjs](../scripts/extension-package.mjs), `readPackage()` re
 
 ### 2. Follow a click
 
-[extensions.ts](../src/lib/extensions.ts) is where the panel reads the registry. `extensionLinks()` picks the links for one slot. `extensionHref()` constructs a local path such as `/extensions/vertex.billing/overview?instance=123`.
+[registry.ts](../src/features/extensions/registry.ts) is where the panel reads the registry. `extensionLinks()` picks the links for one slot. `extensionHref()` constructs a local path such as `/extensions/vertex.billing/overview?instance=123`.
 
-[AppShell](../src/components/app-shell.tsx) adds workspace links to the existing navigation and search. [SectionNavigation](../src/components/shell.tsx) keeps the extension selected on subpages. [InstancePage](../src/components/instances/detail.tsx) uses [ExtensionSlot](../src/components/extensions/slot.tsx) twice, once for native links and once for embedded cards.
+[AppShell](../src/components/navigation/app-shell.tsx) loads the registry. [linksForSection](../src/components/navigation/links.ts) includes workspace links in the sidebar and command palette. [InstanceHeader](../src/features/instances/instance-header.tsx) renders action links and [InstanceOverview](../src/features/instances/instance-overview.tsx) renders embedded cards. Both use [ExtensionSlot](../src/features/extensions/slot.tsx).
 
-The [dynamic route](../src/app/%28panel%29/extensions/%5Bextension%5D/%5Bpage%5D/page.tsx) checks the instance parameter. `ExtensionRoute` looks up both IDs in the current account's registry. `useRegistry()` refreshes that registry every minute while the tab is visible. A new revision reloads open frames. [ExtensionScreen](../src/components/extensions/page.tsx) rechecks instance access through `/me/instances/{id}` for direct links and while the page is open. A denied lookup prevents that frame from mounting. Never treat an ID from the browser as proof of access.
+The [dynamic route](../src/app/%28panel%29/extensions/%5Bextension%5D/%5Bpage%5D/page.tsx) checks the instance parameter. `ExtensionRoute` looks up both IDs in the current account's registry. `useRegistry()` refreshes that registry every minute while the tab is visible. A new revision reloads open frames. [ExtensionScreen](../src/features/extensions/extension-route.tsx) rechecks instance access through `/me/instances/{id}` for direct links and while the page is open. A denied lookup prevents that frame from mounting. Never treat an ID from the browser as proof of access.
 
 ### 3. Talk to the panel
 
-[ExtensionFrame](../src/components/extensions/frame.tsx) creates a sandboxed iframe. Its `connect()` checks the sending window, opaque origin, protocol version and one-time nonce before accepting a private message port. `dispose()` closes the port and removes the listeners. `fail()` shows a retry action if startup fails or takes longer than 15 seconds for a static extension or 45 seconds for one with a backend. [extensions.css](../src/components/extensions/extensions.css) handles loading, frame sizing and small screens.
+[ExtensionFrame](../src/features/extensions/frame.tsx) creates a sandboxed iframe. Its `connect()` checks the sending window, opaque origin, protocol version and one-time nonce before accepting a private message port. `dispose()` closes the port and removes the listeners. `fail()` shows a retry action if startup fails or takes longer than 15 seconds for a static extension or 45 seconds for one with a backend. [extensions.css](../src/features/extensions/extensions.css) handles loading, frame sizing and small screens.
 
 In your own extension, copy [vpanel.js](../examples/extensions/billing/dist/vpanel.js) alongside your JavaScript. Load your entry as an external module. Here's the core of [app.js](../examples/extensions/billing/dist/app.js).
 
@@ -108,7 +132,7 @@ The [sample HTML](../examples/extensions/billing/dist/index.html) and [CSS](../e
 
 ### 4. Open an installed extension
 
-In [frame.tsx](../src/components/extensions/frame.tsx), `start()` posts the revision and optional instance ID to `/me/extensions/{slug}/launch`. The API checks access and returns a temporary base URL on the isolated asset host. The frame resolves its declared HTML entry relative to that URL. Keep all imports relative and never share the frame URL.
+In [frame.tsx](../src/features/extensions/frame.tsx), `start()` posts the revision and optional instance ID to `/me/extensions/{slug}/launch`. The API checks access and returns a temporary base URL on the isolated asset host. The frame resolves its declared HTML entry relative to that URL. Keep all imports relative and never share the frame URL.
 
 If an administrator configured an external backend, `context.apiUrl` contains its origin. Call `authorize()` on the bridge to get a one-time code. The panel fixes the extension, revision and instance from the open frame. The sample below assumes you implemented `/session` on your backend.
 

@@ -1,4 +1,5 @@
-import { AccessManagement } from "@/components/access-management";
+import { RoleList } from "@/features/roles/role-list";
+
 export default function Page() {
-    return <AccessManagement />;
+    return <RoleList />;
 }

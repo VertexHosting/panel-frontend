@@ -1,9 +1,11 @@
 "use client";
-import { allowed, useAuth } from "@/lib/auth";
-import { Checkbox } from "./ui/checkbox";
-import { Label } from "./ui/label";
 
-export type Permission = {
+import { hasPermission, Permission } from "@/lib/permissions";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/features/auth/session";
+
+export type PermissionDetails = {
     bit: number;
     name: string;
     description: string;
@@ -35,7 +37,7 @@ export function PermissionList({
     setMask,
     setInstanceMask,
 }: {
-    catalog: Permission[];
+    catalog: PermissionDetails[];
     search: string;
     everyone: boolean;
     panelInstances?: boolean;
@@ -59,7 +61,7 @@ export function PermissionList({
     const enabled = matches.filter(
         ({ bit }) => ((mask | instanceMask) & (1n << BigInt(bit))) !== 0n,
     );
-    const groups = new Map<string, Permission[]>();
+    const groups = new Map<string, PermissionDetails[]>();
     for (const permission of matches) {
         const group = permission.name.split(".")[0];
         const rows = groups.get(group) ?? [];
@@ -67,7 +69,7 @@ export function PermissionList({
         groups.set(group, rows);
     }
 
-    function row(permission: Permission) {
+    function row(permission: PermissionDetails) {
         const bit = 1n << BigInt(permission.bit);
         const instances = permission.name.startsWith("instances.");
         const name = human(permission.name.replace(/^instances\./, ""));
@@ -84,8 +86,8 @@ export function PermissionList({
                 disabled={
                     !editable ||
                     (instances && !panelInstances) ||
-                    !allowed(access, permission.bit) ||
-                    (everyone && permission.bit === 0)
+                    !hasPermission(access, permission.bit) ||
+                    (everyone && permission.bit === Permission.Administrator)
                 }
                 onCheckedChange={(checked) =>
                     setMask(checked === true ? mask | bit : mask & ~bit)

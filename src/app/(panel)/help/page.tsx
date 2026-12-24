@@ -5,16 +5,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "nextjs-toploader/app";
 import { ArrowUpRight, ChevronRight, Search, X } from "lucide-react";
-import { ErrorNotice, Skeleton } from "@/components/common";
+import { useApiData } from "@/lib/use-api-data";
+import { ErrorNotice, Skeleton } from "@/components/feedback";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { TopicIcon } from "@/components/help/topic-icon";
-import { useData } from "@/lib/data";
-import { loadGuides, searchGuides, type Guide } from "@/lib/help";
+import { TopicIcon } from "@/features/help/topic-icon";
+import { loadGuides, searchGuides, type Guide } from "@/features/help/topics";
 import styles from "./help.module.css";
 
 export default function HelpPage() {
-    const guides = useData("/help", loadGuides);
+    const guides = useApiData("/help", loadGuides);
     if (guides.error)
         return <ErrorNotice message={guides.error} retry={guides.refresh} />;
     if (!guides.data) return <Skeleton />;

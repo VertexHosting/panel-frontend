@@ -1,20 +1,22 @@
 "use client";
-import Link from "next/link";
+
 import { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence } from "motion/react";
 import { ChevronLeft, ChevronRight, UserPlus } from "lucide-react";
-import { useAuth, allowed } from "@/lib/auth";
-import { useData } from "@/lib/data";
-import { displayName } from "@/lib/api";
-import { PageHeader, Skeleton, ErrorNotice, Empty } from "@/components/common";
-import {
-    AccountEditor,
-    Status,
-    type Account,
-} from "@/components/admin/account";
+import { hasPermission, Permission } from "@/lib/permissions";
+import { useApiData } from "@/lib/use-api-data";
+import { PageHeader } from "@/components/page-header";
+import { Skeleton, ErrorNotice, Empty } from "@/components/feedback";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/user-avatar";
-import { MemberSearchInput, useMemberFilter } from "@/components/member-search";
+import { useAuth } from "@/features/auth/session";
+import { displayName } from "@/features/users/user";
+import { AccountEditor, Status, type Account } from "@/features/users/account";
+import { UserAvatar } from "@/features/users/user-avatar";
+import {
+    MemberSearchInput,
+    useMemberFilter,
+} from "@/features/users/member-search";
 
 type Directory = { users: Account[]; next_cursor: string | null };
 
@@ -25,10 +27,10 @@ export default function Users() {
     const params = new URLSearchParams({ limit: "25" });
     if (query) params.set("q", query);
     if (cursors.length) params.set("before", cursors[cursors.length - 1]);
-    const users = useData<Directory>("/users?" + params);
+    const users = useApiData<Directory>("/users?" + params);
     const next = users.data?.next_cursor;
     const canCreate =
-        allowed(access, 47) &&
+        hasPermission(access, Permission.UsersCreate) &&
         access.roles.some(
             (role) =>
                 role.kind === "everyone" &&

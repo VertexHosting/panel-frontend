@@ -1,18 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect } from "react";
 import Markdown from "react-markdown";
-import { PortExample } from "@/components/help/port-example";
 import { ArrowLeft, ChevronRight, Link2 } from "lucide-react";
 import { toast } from "sonner";
+import { hasPermission, Permission, type Access } from "@/lib/permissions";
+import { useApiData } from "@/lib/use-api-data";
 import { Button } from "@/components/ui/button";
-import { ErrorNotice, Skeleton } from "@/components/common";
-import { allowed, ADMIN_ACCESS, useAuth, type Access } from "@/lib/auth";
-import { useData } from "@/lib/data";
-import { loadGuides } from "@/lib/help";
-import styles from "../help.module.css";
+import { ErrorNotice, Skeleton } from "@/components/feedback";
+import { PortExample } from "@/features/help/port-example";
+import { useAuth } from "@/features/auth/session";
+import { loadGuides } from "@/features/help/topics";
+import styles from "@/app/(panel)/help/help.module.css";
 
 const destinations: Record<string, number[]> = {
     "/": [],
@@ -21,23 +22,32 @@ const destinations: Record<string, number[]> = {
     "/security": [],
     "/sessions": [7],
     "/preferences": [],
-    "/admin/vnodes": [ADMIN_ACCESS, 80],
-    "/admin/locations": [ADMIN_ACCESS, 64],
-    "/admin/instances": [ADMIN_ACCESS, 112],
-    "/admin/blueprints": [ADMIN_ACCESS, 160],
-    "/admin/blueprints/editor": [ADMIN_ACCESS, 160, 161],
-    "/admin/users": [ADMIN_ACCESS, 40],
-    "/admin/api-keys": [ADMIN_ACCESS, 186],
-    "/admin/roles": [ADMIN_ACCESS, 16],
-    "/admin/config": [ADMIN_ACCESS, 152],
-    "/admin/config/editor": [ADMIN_ACCESS, 152, 168, 169],
-    "/admin/audit": [ADMIN_ACCESS, 96],
+    "/admin/vnodes": [Permission.AdminAccess, Permission.VNodesView],
+    "/admin/locations": [Permission.AdminAccess, Permission.LocationsView],
+    "/admin/instances": [Permission.AdminAccess, Permission.InstancesView],
+    "/admin/blueprints": [Permission.AdminAccess, Permission.BlueprintsView],
+    "/admin/blueprints/editor": [
+        Permission.AdminAccess,
+        Permission.BlueprintsView,
+        Permission.BlueprintsUpload,
+    ],
+    "/admin/users": [Permission.AdminAccess, Permission.UsersView],
+    "/admin/api-keys": [Permission.AdminAccess, Permission.PanelApiKeysView],
+    "/admin/roles": [Permission.AdminAccess, Permission.RolesView],
+    "/admin/config": [Permission.AdminAccess, Permission.PanelConfigView],
+    "/admin/config/editor": [
+        Permission.AdminAccess,
+        Permission.PanelConfigView,
+        Permission.ThemesView,
+        Permission.ThemesImport,
+    ],
+    "/admin/audit": [Permission.AdminAccess, Permission.AuditLogView],
 };
 
 function canVisit(access: Access, href: string) {
     return (
         Object.hasOwn(destinations, href) &&
-        destinations[href].every((bit) => allowed(access, bit))
+        destinations[href].every((bit) => hasPermission(access, bit))
     );
 }
 
@@ -51,7 +61,7 @@ function anchor(text: string) {
 export default function GuidePage() {
     const { slug } = useParams<{ slug: string }>();
     const { access } = useAuth();
-    const guides = useData("/help", loadGuides);
+    const guides = useApiData("/help", loadGuides);
     const guide = guides.data?.find((item) => item.slug === slug);
 
     useEffect(() => {

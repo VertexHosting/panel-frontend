@@ -1,0 +1,67 @@
+.permission-category {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    margin: 24px 0 4px;
+}
+.permission-list > div:first-child .permission-category {
+    margin-top: 16px;
+}
+.permission-scope-note {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.permission-scopes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, clamp(62px, 22%, 100px));
+    gap: 6px;
+    align-items: center;
+}
+.permission-category.permission-scopes > span,
+.permission-row.permission-scopes > :is(span[title], label) {
+    text-align: center;
+    justify-content: center;
+}
+.permission-scopes > label {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    margin: 0;
+}
+.permission-category.permission-scopes {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-top: 6px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+.permission-row {
+    padding: 16px 0;
+}
+.permission-row.permission-scopes {
+    align-items: center;
+    padding: 9px 0;
+}
+.permission-row.permission-scopes > span[title] {
+    color: var(--subtle);
+}
+.permission-row small {
+    line-height: 1.5;
+}
+.member-profile-heading .member-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    font-size: 22px;
+}
+.member-profile-heading strong {
+    font-size: 18px;
+    letter-spacing: -0.02em;
+}
+.member-profile-popover .profile-role-list > span {
+    border-radius: 6px;
+    background: #ffffff05;
+}

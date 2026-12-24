@@ -1,4 +1,5 @@
-import { Inventory } from "@/components/inventory";
+import { LocationList } from "@/features/locations/location-list";
+
 export default function Page() {
-    return <Inventory kind="locations" />;
+    return <LocationList />;
 }

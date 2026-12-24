@@ -1,0 +1,83 @@
+/* Each section has its own navigation and content frame. */
+.section-switcher {
+    gap: 9px;
+    padding: 8px 11px;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    box-shadow: none;
+    font-size: 13px;
+    margin-right: auto;
+}
+.section-switcher.is-admin {
+    background: #1c2c901a;
+    border-color: #697bc144;
+}
+.section-switcher.is-admin > svg:first-child {
+    color: #a4b2f0;
+}
+.section-menu {
+    min-width: 220px;
+}
+.section-check {
+    margin-left: auto;
+}
+.account-context {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-right: auto;
+}
+.account-context strong {
+    font-size: 14px;
+    font-weight: 550;
+}
+.account-return {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 13px;
+}
+.account-return:hover {
+    color: var(--ink);
+}
+.account-header .brand-group {
+    min-width: 0;
+}
+@media (max-width: 720px) {
+    .header-inner {
+        gap: 12px;
+    }
+    .section-switcher {
+        font-size: 12px;
+        gap: 6px;
+        padding: 7px 8px;
+    }
+    .brand-group {
+        flex-shrink: 0;
+    }
+    .app-header:not(.account-header) .brand strong {
+        display: none;
+    }
+    .header-actions {
+        gap: 10px;
+    }
+    .account-context {
+        gap: 12px;
+    }
+    .account-context strong {
+        font-size: 13px;
+    }
+    .account-return span {
+        display: none;
+    }
+    .account-return {
+        width: 32px;
+        height: 36px;
+        justify-content: center;
+    }
+    .account-return::after {
+        content: none;
+    }
+}

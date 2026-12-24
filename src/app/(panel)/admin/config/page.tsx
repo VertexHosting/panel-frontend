@@ -1,52 +1,55 @@
 "use client";
+
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { Check, Pencil, Plus, Settings2, Trash2 } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { useAuth, allowed } from "@/lib/auth";
-import { useData } from "@/lib/data";
-import { PanelSettings as GeneralSettings } from "@/components/admin/panel-settings";
-import { AppearancePreview } from "@/components/appearance-picker";
-import { ThemeLibrary, ThemePicker } from "@/components/theme-library";
-import type { Theme } from "@/lib/themes";
+import { hasPermission, Permission } from "@/lib/permissions";
+import { useApiData } from "@/lib/use-api-data";
+import { Confirm } from "@/components/dialogs";
+import { ErrorNotice, Skeleton } from "@/components/feedback";
+import { PageHeader } from "@/components/page-header";
+import { FormDialog } from "@/components/forms/form-dialog";
+import { Toggle } from "@/components/forms/form-fields";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/features/auth/session";
+import {
+    PresetCard,
+    type Preset,
+    type PresetAction,
+} from "@/features/config/preset-card";
+import { PanelSettings } from "@/features/config/panel-settings";
+import { AppearancePreview } from "@/features/themes/appearance-picker";
+import { ThemeLibrary, ThemePicker } from "@/features/themes/theme-library";
+import type { Theme } from "@/features/themes/themes";
 import {
     appearances,
     usePanelConfig,
     type PanelConfig,
-} from "@/lib/panel-config";
-import {
-    Confirm,
-    ErrorNotice,
-    PageHeader,
-    Skeleton,
-} from "@/components/common";
-import { Form, Toggle } from "@/components/instances/forms";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import "@/components/instances/instances.css";
-import "@/components/admin/admin.css";
+} from "@/features/config/panel-config";
+import "@/features/instances/instances.css";
+import "@/app/styles/admin.css";
 
-type Preset = PanelConfig & { id: string; name: string; active: boolean };
-type Editor =
-    | { action: "edit" | "activate" | "delete"; preset: Preset }
-    | { action: "create" };
 const path = "/panel-config/presets";
 
-export default function PanelSettings() {
+export default function PanelConfigPage() {
     const { access } = useAuth();
-    const can = (bit: number) => allowed(access, bit);
+    const can = (bit: number) => hasPermission(access, bit);
     const config = usePanelConfig();
-    const presets = useData<Preset[]>(path);
-    const library = useData<Theme[]>(can(168) ? "/themes" : null);
+    const presets = useApiData<Preset[]>(path);
+    const library = useApiData<Theme[]>(
+        can(Permission.ThemesView) ? "/themes" : null,
+    );
     const themes = library.data ?? [];
-    const canApply = can(168) && can(171);
+    const canApply = can(Permission.ThemesView) && can(Permission.ThemesApply);
     const themeName = (id: string) => {
         const theme = themes.find((item) => item.id === id);
         return theme ? theme.name + " · " + theme.version : "Custom theme";
     };
-    const [editor, setEditor] = useState<Editor | null>(null);
+    const [editor, setEditor] = useState<PresetAction | null>(null);
     const active = presets.data?.find((preset) => preset.active);
     const editing = editor?.action === "edit" ? editor.preset : null;
     const initial =
@@ -72,6 +75,24 @@ export default function PanelSettings() {
             });
     }
 
+    async function savePreset(form: FormData) {
+        await api(
+            editing ? path + "/" + editing.id : path,
+            editing ? "PUT" : "POST",
+            {
+                name: form.get("name"),
+                appearance: form.get("appearance"),
+                theme_id: canApply ? form.get("theme_id") || null : undefined,
+                panel_name: form.get("panel_name"),
+                registration_enabled: form.has("registration_enabled"),
+            },
+        );
+        await refresh(
+            editing?.active ? "Panel settings applied" : "Preset saved",
+        );
+        if (editing?.active) config.setPreview(null);
+    }
+
     async function refresh(message: string) {
         toast.success(message);
         await Promise.all([presets.refresh(), config.refresh()]);
@@ -82,7 +103,7 @@ export default function PanelSettings() {
             <PageHeader
                 title="Panel config"
                 actions={
-                    can(153) && (
+                    can(Permission.PanelConfigCreate) && (
                         <Button onClick={() => setEditor({ action: "create" })}>
                             <Plus />
                             New preset
@@ -90,7 +111,7 @@ export default function PanelSettings() {
                     )
                 }
             />
-            <GeneralSettings />
+            <PanelSettings />
             {presets.loading && <Skeleton />}
             {presets.error && (
                 <ErrorNotice message={presets.error} retry={presets.refresh} />
@@ -104,8 +125,8 @@ export default function PanelSettings() {
             {active && (
                 <AppearancePreview
                     edit={
-                        can(154) &&
-                        can(155) &&
+                        can(Permission.PanelConfigUpdate) &&
+                        can(Permission.PanelConfigActivate) &&
                         ((!active.theme_id && !config.preview?.theme) ||
                             canApply)
                             ? () =>
@@ -118,16 +139,19 @@ export default function PanelSettings() {
                     }
                 />
             )}
-            {can(168) && library.error && (
+            {can(Permission.ThemesView) && library.error && (
                 <ErrorNotice message={library.error} retry={library.refresh} />
             )}
-            {can(168) && library.data && (
+            {can(Permission.ThemesView) && library.data && (
                 <ThemeLibrary
                     themes={themes}
                     presets={presets.data ?? []}
                     refresh={library.refresh}
                     apply={
-                        canApply && can(154) && can(155) && active
+                        canApply &&
+                        can(Permission.PanelConfigUpdate) &&
+                        can(Permission.PanelConfigActivate) &&
+                        active
                             ? (theme) =>
                                   editAppearance(theme.appearance, theme.id)
                             : undefined
@@ -137,99 +161,25 @@ export default function PanelSettings() {
             <div className="admin-stack">
                 <h2>Presets</h2>
                 {presets.data?.map((preset) => (
-                    <section
+                    <PresetCard
                         key={preset.id}
-                        className="surface-panel admin-block admin-preset"
-                        data-active={preset.active}
-                    >
-                        <div className="admin-line">
-                            <div className="admin-tools">
-                                <h2>{preset.name}</h2>
-                                {preset.active && (
-                                    <span className="admin-status">
-                                        <Check size={14} />
-                                        Active
-                                    </span>
-                                )}
-                            </div>
-                            <div className="admin-tools">
-                                {!preset.active &&
-                                    can(155) &&
-                                    ((!preset.theme_id && !active?.theme_id) ||
-                                        canApply) && (
-                                        <Button
-                                            className="secondary"
-                                            onClick={() =>
-                                                setEditor({
-                                                    action: "activate",
-                                                    preset,
-                                                })
-                                            }
-                                        >
-                                            Activate
-                                        </Button>
-                                    )}
-                                {can(154) && (!preset.active || can(155)) && (
-                                    <Button
-                                        className="secondary"
-                                        onClick={() =>
-                                            setEditor({
-                                                action: "edit",
-                                                preset,
-                                            })
-                                        }
-                                    >
-                                        <Pencil />
-                                        Edit
-                                    </Button>
-                                )}
-                                {!preset.active && can(156) && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label={"Delete " + preset.name}
-                                        onClick={() =>
-                                            setEditor({
-                                                action: "delete",
-                                                preset,
-                                            })
-                                        }
-                                    >
-                                        <Trash2 />
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                        <dl className="admin-facts">
-                            <div>
-                                <dt>Panel name</dt>
-                                <dd>{preset.panel_name}</dd>
-                            </div>
-                            <div>
-                                <dt>Appearance</dt>
-                                <dd>
-                                    {preset.theme_id
-                                        ? themeName(preset.theme_id)
-                                        : appearances[
-                                              preset.appearance ?? "desktop"
-                                          ].name}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt>Public registration</dt>
-                                <dd>
-                                    {preset.registration_enabled
-                                        ? "Open"
-                                        : "Closed"}
-                                </dd>
-                            </div>
-                        </dl>
-                    </section>
+                        preset={preset}
+                        appearanceName={
+                            preset.theme_id
+                                ? themeName(preset.theme_id)
+                                : appearances[preset.appearance ?? "desktop"]
+                                      .name
+                        }
+                        canChangeTheme={
+                            canApply || (!preset.theme_id && !active?.theme_id)
+                        }
+                        onAction={setEditor}
+                    />
                 ))}
             </div>
             <AnimatePresence>
                 {(editor?.action === "create" || editor?.action === "edit") && (
-                    <Form
+                    <FormDialog
                         key="editor"
                         title={editing ? "Edit preset" : "New preset"}
                         icon={editing ? undefined : Settings2}
@@ -247,29 +197,7 @@ export default function PanelSettings() {
                                   : "Create preset"
                         }
                         onClose={() => setEditor(null)}
-                        submit={async (form) => {
-                            await api(
-                                editing ? path + "/" + editing.id : path,
-                                editing ? "PUT" : "POST",
-                                {
-                                    name: form.get("name"),
-                                    appearance: form.get("appearance"),
-                                    theme_id: canApply
-                                        ? form.get("theme_id") || null
-                                        : undefined,
-                                    panel_name: form.get("panel_name"),
-                                    registration_enabled: form.has(
-                                        "registration_enabled",
-                                    ),
-                                },
-                            );
-                            await refresh(
-                                editing?.active
-                                    ? "Panel settings applied"
-                                    : "Preset saved",
-                            );
-                            if (editing?.active) config.setPreview(null);
-                        }}
+                        submit={savePreset}
                     >
                         <Label>
                             Preset name
@@ -318,10 +246,10 @@ export default function PanelSettings() {
                                 This preset takes effect when you activate it.
                             </p>
                         )}
-                    </Form>
+                    </FormDialog>
                 )}
                 {editor?.action === "activate" && (
-                    <Form
+                    <FormDialog
                         key="activate"
                         title={"Activate “" + editor.preset.name + "”?"}
                         action="Activate"
@@ -347,7 +275,7 @@ export default function PanelSettings() {
                                 : "closed"}
                             .
                         </p>
-                    </Form>
+                    </FormDialog>
                 )}
                 {editor?.action === "delete" && (
                     <Confirm

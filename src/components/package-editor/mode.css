@@ -1,0 +1,16 @@
+.pe-mode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.pe-mode .back-link,
+.pe-mode .pe-switch {
+    margin: 0;
+}
+.pe-mode .pe-switch {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+}

@@ -1,0 +1,54 @@
+/* Auth has its own composition, not a squeezed dashboard. */
+.auth-layout {
+    max-width: 440px;
+    margin: clamp(32px, 8svh, 90px) auto;
+    padding: 0 24px;
+    display: block;
+}
+.auth-panel {
+    max-width: none;
+    width: 100%;
+    justify-self: end;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    padding: 32px;
+    border-radius: 24px;
+    box-shadow: 0 24px 70px #0002;
+}
+.auth-panel h1 {
+    font-size: 28px;
+    margin: 4px 0 8px;
+    letter-spacing: -0.04em;
+}
+.auth-panel > p {
+    font-size: 13px;
+}
+.auth-panel form {
+    border: 0;
+    max-width: none;
+    padding: 0;
+    margin-top: 30px;
+}
+.auth-panel form > button:last-child {
+    width: 100%;
+    min-height: 44px;
+}
+.auth-panel input {
+    background: #ffffff05;
+}
+.auth-links {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding-top: 22px;
+    margin-top: 26px;
+    border-top: 1px solid var(--line);
+}
+.auth-links > a {
+    font-size: 12px;
+    color: var(--muted);
+    transition: color 0.18s;
+}
+.auth-links > a:hover {
+    color: white;
+}

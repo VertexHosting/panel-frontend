@@ -1,4 +1,5 @@
-import { Workspaces } from "@/components/workspaces/overview";
+import { Workspaces } from "@/features/workspaces/workspace-list";
+
 export default function Page() {
     return <Workspaces />;
 }

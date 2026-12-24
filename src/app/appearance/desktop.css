@@ -231,25 +231,9 @@ html[data-appearance="desktop"] {
         ) {
         background-color: #0002;
     }
-    & .vertex-command [data-slot="command-input-wrapper"] {
-        position: relative;
-        padding: 0;
-        border: 0;
-    }
-    & .vertex-command [data-slot="command-input-wrapper"] > svg {
-        position: absolute;
-        inset-inline-start: 14px;
-        pointer-events: none;
-    }
-    & .vertex-command [data-slot="command-input"] {
-        min-width: 0;
-        padding-inline: 42px 14px;
-        border: 1px solid var(--line-strong);
-        border-radius: var(--control-radius);
-    }
-    & .vertex-command [data-slot="command-input"]:focus {
-        border-color: var(--focus);
-    }
+}
+.sidebar-credit {
+    display: none;
 }
 @media (min-width: 1080px) {
     [data-appearance="desktop"] {
@@ -356,6 +340,19 @@ html[data-appearance="desktop"] {
             letter-spacing: 0;
             color: var(--subtle);
             margin: 21px 10px 7px;
+        }
+        & .sidebar-credit {
+            display: flex;
+            align-items: center;
+            align-self: flex-start;
+            gap: 7px;
+            margin-top: auto;
+            padding: 20px 10px 4px;
+            color: var(--subtle);
+            font-size: 12px;
+        }
+        & .sidebar-credit:is(:hover, :focus-visible) {
+            color: var(--ink);
         }
         & .sidebar-spaces {
             display: block;

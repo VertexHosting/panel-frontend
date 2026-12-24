@@ -1,0 +1,55 @@
+.personal-appearance .look-choices {
+    min-width: 0;
+    align-items: start;
+}
+@media (min-width: 621px) {
+    .personal-appearance .look-choices {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+.personal-appearance .look-choice {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.personal-appearance .look-name svg {
+    flex-shrink: 0;
+}
+.personal-appearance .look-choice:not([data-look]) .look-sample {
+    padding: 0;
+    grid-template-columns: auto;
+    place-items: center;
+    color: var(--accent);
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            color-mix(in srgb, var(--accent) 18%, transparent),
+            transparent 85%
+        ),
+        var(--deep);
+}
+.personal-appearance .look-sample img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.personal-appearance .look-choice:has(:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.personal-appearance .look-choices[aria-busy="true"] .look-choice {
+    cursor: progress;
+}
+.personal-appearance-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-block-start: 1px solid var(--line);
+    padding-block-start: 12px;
+}
+.personal-appearance-note a {
+    color: var(--accent);
+}

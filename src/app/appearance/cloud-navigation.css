@@ -160,13 +160,7 @@
         padding: 5px;
         pointer-events: auto;
         overscroll-behavior: contain;
-        background-color: #23262e70;
-        backdrop-filter: saturate(170%) blur(13px) var(--lens, brightness(1));
         overflow-y: hidden;
-        transition:
-            background-color 0.3s,
-            box-shadow 0.32s,
-            scale 0.4s var(--spring);
     }
     & .section-navigation :is(a, .nav-more) {
         position: relative;
@@ -253,16 +247,57 @@
         gap: 6px;
     }
 }
-@media (min-width: 721px) {
-    html[data-appearance="cloud"][data-cloud-compact]
-        .panel-frame
-        .section-navigation:not(:hover, :focus-within) {
-        scale: 0.965;
-        background-color: #1a1c248f;
-        box-shadow:
-            var(--glass-shadow),
-            0 8px 32px #03040722;
+@keyframes cloud-nav-shrink {
+    from {
+        scale: 1;
+        background-color: var(--nav-glass);
     }
+    to {
+        scale: 0.965;
+        background-color: var(--nav-fill);
+    }
+}
+@media (min-width: 721px) {
+    [data-appearance="cloud"] .panel-frame .section-navigation {
+        /* Show the wallpaper at the top, then cover rows behind the tabs. */
+        --nav-glass: color-mix(in srgb, var(--raised) 36%, transparent);
+        --nav-fill: color-mix(in srgb, var(--canvas) 42%, var(--raised));
+        background-color: color-mix(
+            in srgb,
+            var(--nav-glass),
+            var(--nav-fill) calc(100% * var(--cloud-nav-progress, 1))
+        );
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        box-shadow:
+            inset 0 1px 1px #ffffff28,
+            inset 0 -1px 1px #dce5ff14,
+            0 6px 6px -6px #03040760;
+        transform-origin: center top;
+        scale: calc(1 - 0.035 * var(--cloud-nav-progress, 0));
+    }
+    @supports (animation-timeline: scroll(root block)) and
+        (animation-range: 0px 80px) {
+        [data-appearance="cloud"] .panel-frame .section-navigation {
+            animation: cloud-nav-shrink linear both;
+            animation-timeline: scroll(root block);
+            animation-range: var(--cloud-nav-range, 44px 124px);
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce),
+    (prefers-reduced-transparency: reduce) {
+    [data-appearance="cloud"] .panel-frame .section-navigation {
+        animation: none;
+        --cloud-nav-progress: 1 !important;
+        scale: none;
+    }
+}
+html[data-appearance="cloud"][data-reduce-motion="true"]
+    .panel-frame
+    .section-navigation {
+    --cloud-nav-progress: 1 !important;
+    scale: none;
 }
 @media (max-width: 1000px) {
     [data-appearance="cloud"] {
@@ -320,7 +355,11 @@
             gap: 6px;
             font-size: 13px;
         }
-        & .panel-frame:not([data-section="Help"]) main {
+        /* Leave room for the floating dock below the last visible content. */
+        &
+            .panel-frame:not([data-section="Help"]):not(:has(> .panel-footer))
+            > main,
+        & .panel-frame:not([data-section="Help"]) > .panel-footer {
             padding-bottom: calc(112px + var(--dock-gap));
         }
         & .panel-frame .section-bar {
@@ -342,6 +381,8 @@
             gap: 0;
             padding: 5px;
             background-color: #23262e75;
+            backdrop-filter: saturate(170%) blur(13px)
+                var(--lens, brightness(1));
         }
         & .panel-frame[data-section="Workspace"] .section-navigation {
             width: min(268px, calc(100% - 32px));

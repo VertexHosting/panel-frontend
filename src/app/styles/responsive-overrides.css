@@ -1,0 +1,61 @@
+@media (hover: hover) {
+    .resource-row:hover {
+        background: #ffffff04;
+    }
+}
+@media (max-width: 720px) {
+    h1 {
+        font-size: 28px;
+    }
+    .identity-summary {
+        padding: 20px;
+        gap: 16px;
+    }
+    .identity-avatar {
+        width: 56px;
+        height: 56px;
+        font-size: 23px;
+    }
+    .account-group > form {
+        padding: 20px;
+    }
+    .settings-disclosure {
+        padding: 18px 20px;
+    }
+    .auth-layout {
+        margin: 30px auto;
+        padding: 0 20px;
+    }
+    .auth-panel {
+        padding: 26px 22px;
+        border-radius: 20px;
+    }
+    .page-header {
+        flex-wrap: wrap;
+        gap: 18px;
+    }
+    .page-actions {
+        flex-wrap: wrap;
+    }
+    .account-main .settings-row {
+        align-items: flex-start;
+        padding: 20px;
+    }
+    .resource-row {
+        gap: 12px;
+        padding: 18px 16px;
+        flex-wrap: wrap;
+    }
+    .resource-row .resource-title {
+        flex-basis: calc(100% - 60px);
+    }
+    .role-reorder-row .resource-title {
+        flex-basis: calc(100% - 60px);
+    }
+    .role-reorder-row > button.secondary {
+        margin-left: auto;
+    }
+    .resource-row > .location-tag {
+        margin-left: 52px;
+    }
+}

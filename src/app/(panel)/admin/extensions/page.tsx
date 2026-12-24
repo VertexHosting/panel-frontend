@@ -1,33 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence } from "motion/react";
 import Link from "next/link";
+import { AnimatePresence } from "motion/react";
 import { FilePenLine, Puzzle, RefreshCw, Server, Upload } from "lucide-react";
-import { useAuth } from "@/lib/auth";
-import { useData } from "@/lib/data";
+import { useApiData } from "@/lib/use-api-data";
+import { ErrorNotice, Skeleton } from "@/components/feedback";
+import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/session";
 import {
     extensionPermissions,
     type Hosting,
     type Installation,
-} from "@/lib/extension-admin";
-import { useExtensions } from "@/lib/extensions";
-import { ErrorNotice, PageHeader, Skeleton } from "@/components/common";
-import { ExtensionRow } from "@/components/extensions/row";
+} from "@/features/extensions/management";
+import { useExtensions } from "@/features/extensions/registry";
+import { ExtensionRow } from "@/features/extensions/extension-row";
 import {
     ExtensionDialog,
     SaveSecret,
     type Action,
-} from "@/components/extensions/dialogs";
-import { Button } from "@/components/ui/button";
-import "@/components/instances/instances.css";
-import "@/components/extensions/manager.css";
+} from "@/features/extensions/extension-dialogs";
+import "@/features/instances/instances.css";
+import "@/features/extensions/manager.css";
 
 export default function ExtensionsPage() {
     const { access } = useAuth();
     const permissions = extensionPermissions(access);
-    const list = useData<Installation[]>("/extensions");
-    const host = useData<Hosting>("/extensions/host");
+    const list = useApiData<Installation[]>("/extensions");
+    const host = useApiData<Hosting>("/extensions/host");
     const registry = useExtensions();
     const [expanded, setExpanded] = useState<string>();
     const [action, setAction] = useState<Action>();
@@ -50,7 +51,7 @@ export default function ExtensionsPage() {
         <>
             <PageHeader
                 title="Extensions"
-                description="Add pages, shortcuts and cards to vPanel with .vpx packages."
+                description="Build pages, shortcuts and instance cards or install a .vpx package."
                 actions={
                     <>
                         <Button
@@ -68,7 +69,7 @@ export default function ExtensionsPage() {
                         {permissions.install && (
                             <Button className="secondary" asChild>
                                 <Link href="/admin/extensions/editor">
-                                    <FilePenLine /> Open extension editor
+                                    <FilePenLine /> Build extension
                                 </Link>
                             </Button>
                         )}

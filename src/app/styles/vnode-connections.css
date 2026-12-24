@@ -1,0 +1,85 @@
+.location-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+.location-tag > span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1px #ffffff18;
+}
+.connection-settings {
+    margin-top: 20px;
+}
+.connection-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+}
+.connection-setting > div {
+    min-width: 0;
+}
+.connection-setting h3 {
+    font-size: 14px;
+    font-weight: 550;
+    margin: 0 0 7px;
+}
+.connection-setting p {
+    font-size: 13px;
+    margin: 5px 0 0;
+}
+.connection-setting button {
+    flex-shrink: 0;
+}
+.connection-endpoint {
+    overflow-wrap: anywhere;
+    color: var(--ink);
+}
+.connection-advanced {
+    border-top: 1px solid var(--line);
+}
+.connection-advanced summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 18px 0;
+}
+.connection-advanced .connection-setting {
+    border-top: 0;
+    padding-top: 4px;
+}
+@media (max-width: 720px) {
+    .connection-setting {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .resource-row > .location-tag {
+        white-space: normal;
+    }
+}
+
+.credential-confirmation {
+    padding: 18px;
+    border: 1px solid #d5a35b55;
+    border-radius: 10px;
+    background: #d5a35b08;
+    margin-top: 20px;
+}
+.credential-confirmation > strong {
+    color: #e3bd89;
+    font-size: 14px;
+}
+.credential-confirmation p {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 8px 0 16px;
+}

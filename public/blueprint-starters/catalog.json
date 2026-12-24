@@ -1,0 +1,63 @@
+[
+    {
+        "id": "executable",
+        "name": "Executable",
+        "icon": "binary",
+        "detail": "Run a Linux binary or a script.",
+        "upload": "Resources/program",
+        "arguments": true,
+        "instructions": "Choose a Linux program built for the instance’s CPU. Scripts need a #! line that names an installed interpreter.",
+        "files": ["Scripts/Install.sh"],
+        "suggestPort": true
+    },
+    {
+        "id": "installed",
+        "name": "Installed program",
+        "icon": "terminal",
+        "detail": "Run a program already on the instance.",
+        "program": true,
+        "arguments": true,
+        "instructions": "Enter the full path to a program already in the image. Choose a user that can run it.",
+        "files": [],
+        "suggestPort": true
+    },
+    {
+        "id": "website",
+        "name": "Website",
+        "icon": "web",
+        "detail": "Serve an HTML page on port 8080.",
+        "upload": "Resources/index.html",
+        "instructions": "Keep the sample page or choose one HTML file with its styles and scripts built in.",
+        "files": ["Scripts/Install.sh", "Resources/index.html"]
+    },
+    {
+        "id": "java",
+        "name": "Java app",
+        "icon": "archive",
+        "detail": "Launch an executable JAR with Java 21.",
+        "upload": "Resources/app.jar",
+        "instructions": "Choose an executable JAR. The installer sets up Java 21.",
+        "files": ["Scripts/Install.sh"],
+        "suggestPort": true
+    },
+    {
+        "id": "python",
+        "name": "Python app",
+        "icon": "python",
+        "detail": "Run a Python 3 script in the console.",
+        "upload": "Resources/app.py",
+        "instructions": "Keep the example or choose one Python script that runs without extra packages.",
+        "files": ["Scripts/Install.sh", "Resources/app.py"],
+        "suggestPort": true
+    },
+    {
+        "id": "node",
+        "name": "Node.js app",
+        "icon": "node",
+        "detail": "Run a JavaScript file with Node.js.",
+        "upload": "Resources/app.js",
+        "instructions": "Keep the example or choose one JavaScript file that runs without extra packages.",
+        "files": ["Scripts/Install.sh", "Resources/app.js"],
+        "suggestPort": true
+    }
+]

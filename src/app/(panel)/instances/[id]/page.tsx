@@ -1,9 +1,10 @@
-import { InstancePage } from "@/components/instances/detail";
+import { InstanceDetails } from "@/features/instances/instance-details";
+
 export default async function Page({
     params,
 }: {
     params: Promise<{ id: string }>;
 }) {
     const { id } = await params;
-    return <InstancePage key={id} id={id} admin={false} />;
+    return <InstanceDetails key={id} id={id} admin={false} />;
 }

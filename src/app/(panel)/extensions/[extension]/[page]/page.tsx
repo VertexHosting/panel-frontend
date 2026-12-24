@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ExtensionRoute } from "@/components/extensions/page";
+import { ExtensionRoute } from "@/features/extensions/extension-route";
 
 export default async function Page({
     params,

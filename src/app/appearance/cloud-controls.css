@@ -384,39 +384,6 @@ html[data-appearance="cloud"] {
         background: var(--hover);
         color: var(--ink);
     }
-    & .vertex-dialog:has(.vertex-command) {
-        padding: 13px;
-        max-width: min(620px, calc(100vw - 28px));
-        width: min(620px, calc(100vw - 28px));
-    }
-    & .vertex-dialog:has(.vertex-command) .dialog-heading {
-        margin: 2px 4px 10px 12px;
-    }
-    & .vertex-command [data-slot="command-input-wrapper"] {
-        padding: 0 16px;
-        border: 1px solid var(--line);
-        background: var(--field-fill);
-        border-radius: 99px;
-    }
-    &
-        .vertex-command
-        [data-slot="command-input-wrapper"]
-        input[data-slot="command-input"] {
-        background: none;
-        box-shadow: none;
-        border: 0;
-        font-size: 17px;
-    }
-    & .vertex-command [data-slot="command-item"] {
-        border-radius: 13px;
-        font-size: 14px;
-    }
-    & .vertex-command [data-slot="command-item"][data-selected="true"] {
-        background: #ffffff1a;
-    }
-    & .vertex-dialog .command-footer {
-        padding: 12px;
-    }
     & .vertex-toast[data-sonner-toast] {
         background: var(--dialog-fill) !important;
         color: white !important;

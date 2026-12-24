@@ -1,15 +1,32 @@
 import type { Metadata } from "next";
 import NextTopLoader from "nextjs-toploader";
+
+// Styles load in order. Keep appearances last so they can override the shared rules.
 import "./globals.css";
-import "./appearance/shared.css";
-import "./appearance/desktop.css";
-import "./appearance/studio.css";
-import "./appearance/auth.css";
-import "./appearance/picker.css";
-import "./appearance/cloud.css";
-import "./appearance/cloud-navigation.css";
-import "./appearance/cloud-controls.css";
-import { themeBase } from "@/lib/themes";
+import "@/app/styles/header-and-navigation.css";
+import "@/app/styles/overview.css";
+import "@/app/styles/resource-lists.css";
+import "@/app/styles/forms.css";
+import "@/app/styles/auth.css";
+import "@/app/styles/dialogs.css";
+import "@/app/styles/animations.css";
+import "@/app/styles/responsive.css";
+import "@/app/styles/ui-controls.css";
+import "@/app/styles/section-switcher.css";
+import "@/app/styles/vnode-connections.css";
+import "@/app/styles/roles-and-members.css";
+import "@/app/styles/account-settings.css";
+import "@/app/styles/permissions.css";
+import "@/app/styles/responsive-overrides.css";
+import "@/app/appearance/shared.css";
+import "@/app/appearance/desktop.css";
+import "@/app/appearance/studio.css";
+import "@/app/appearance/auth.css";
+import "@/app/appearance/picker.css";
+import "@/app/appearance/cloud.css";
+import "@/app/appearance/cloud-navigation.css";
+import "@/app/appearance/cloud-controls.css";
+import { themeBase } from "@/features/themes/themes";
 import { Providers } from "./providers";
 // Read the last published appearance before the first paint.
 const initialAppearance = `(() => {

@@ -1,0 +1,295 @@
+.xb-request-form,
+.xb-fold > div,
+.xb-response,
+.xb-api-note {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+    min-width: 0;
+}
+.xb-trigger {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+.xb .xb-trigger button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 7px;
+    border-radius: 11px;
+    padding: 11px 3px;
+    min-height: 64px;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--muted);
+    border: var(--xb-rule);
+}
+.xb .xb-trigger button:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--ink);
+}
+.xb .xb-trigger button[aria-pressed="true"],
+.xb .xb-types button[data-action] {
+    color: var(--accent);
+    background: var(--xb-glow);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.xb .xb-trigger button:disabled {
+    opacity: 0.48;
+}
+.xb .xb-request-form > small {
+    font-size: 12px;
+    margin-top: -6px;
+}
+.xb .xb-request-form .pe-switch,
+.xb .xb-inspector .pe-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--ink);
+}
+.xb-endpoint,
+.xb-header-pair {
+    display: grid;
+    align-items: end;
+    grid-template-columns: minmax(100px, 0.68fr) minmax(0, 1.32fr);
+    gap: 8px;
+}
+.xb .xb-endpoint select {
+    padding-inline: 10px 24px;
+    font-weight: 600;
+}
+.xb .xb-endpoint input,
+.xb .xb-header-pair input {
+    padding-inline: 10px;
+}
+.xb .xb-header-pair {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: center;
+}
+.xb .xb-json,
+.xb .xb-endpoint input,
+.xb .xb-header-pair input,
+.xb-variable code,
+.xb-api-note code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+}
+.xb .xb-inspector textarea.xb-json {
+    font-size: 13px;
+    line-height: 1.55;
+    tab-size: 2;
+}
+.xb .xb-tokens {
+    min-width: 0;
+}
+.xb .xb-tokens button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+.xb .xb-tokens button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+.xb .xb-tokens details > summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 12px;
+}
+.xb .xb-tokens details > div {
+    margin-top: 7px;
+}
+.xb .xb-response {
+    border-top: var(--xb-rule);
+    margin-top: 4px;
+    padding-top: 16px;
+}
+.xb-sample {
+    color: var(--accent);
+    background: var(--xb-glow);
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 12px;
+    font-weight: 550;
+}
+.xb .xb-variable {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+}
+.xb .xb-variable > span {
+    flex-shrink: 0;
+}
+.xb .xb-variable button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    min-width: 0;
+    padding: 4px 0;
+}
+.xb .xb-variable code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.xb .xb-inspector .xb-variable input {
+    text-align: right;
+    padding: 5px 8px;
+    height: 32px;
+}
+.xb .xb-fold {
+    border: var(--xb-rule);
+    border-radius: 12px;
+    min-width: 0;
+    background: color-mix(in srgb, var(--ink) 2%, transparent);
+}
+.xb .xb-fold > summary {
+    min-height: 42px;
+    padding: 10px 11px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 500;
+}
+.xb .xb-fold > summary::-webkit-details-marker {
+    display: none;
+}
+.xb .xb-fold > summary svg {
+    flex-shrink: 0;
+    color: var(--muted);
+}
+.xb .xb-fold > summary span {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 42%;
+}
+.xb .xb-fold[open] > summary svg:last-child {
+    transform: rotate(180deg);
+}
+.xb .xb-fold > div {
+    padding: 4px 12px 14px;
+}
+.xb .xb-request-form .xb-issue {
+    color: var(--ink);
+    margin: 0;
+}
+.xb-simulation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 8px 12px;
+    border-top: var(--xb-rule);
+}
+.xb .xb-simulation .xb-devices {
+    display: flex;
+}
+.xb .xb-simulation .xb-devices button {
+    width: auto;
+    padding-inline: 12px;
+    font-size: 12px;
+}
+.xb-api-note {
+    padding: 14px;
+    border: var(--xb-rule);
+    border-radius: 14px;
+    gap: 8px;
+}
+.xb-api-note code {
+    color: var(--ink);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+@container builder (max-width:510px) {
+    .xb-simulation {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+}
+.xb-body-data {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    border-block: var(--xb-rule);
+    padding: 14px 0;
+}
+.xb-body-data .xb-link:disabled {
+    display: none;
+}
+.xb-body-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+}
+.xb .xb-inspector .xb-body-row input {
+    font-size: 13px;
+    padding: 8px;
+}
+.xb-body-row code {
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+}
+.xb-request-preview {
+    font-size: 12px;
+    margin: 12px 3px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+.xb-request-preview > summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    list-style: none;
+    padding-block: 5px;
+}
+.xb-request-preview summary::-webkit-details-marker {
+    display: none;
+}
+.xb-request-preview summary span,
+.xb-request-preview svg {
+    flex-shrink: 0;
+}
+.xb-request-preview summary code {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ink);
+}
+.xb-request-preview[open] svg {
+    transform: rotate(90deg);
+}
+.xb-request-preview > div {
+    border: var(--xb-rule);
+    border-radius: 11px;
+    padding: 12px;
+    background: var(--surface);
+    margin-top: 5px;
+}
+.xb-request-preview pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    margin: 7px 0 0;
+    color: var(--ink);
+}
